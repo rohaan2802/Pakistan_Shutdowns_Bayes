@@ -330,122 +330,122 @@ Pakistan_Shutdowns_Bayes/
 The same 24 panels, captions, and order appear on the [project website](docs/index.html#figures). Each image below is the full 1440 × 900 panel rather than the small preview, so axis labels and posterior summaries stay readable inline; select one to open the original file.
 
 ### 01. Signal inventory
-<p align="center"><a href="docs/assets/figures/full/01_01_signals_overview.png"><img src="docs/assets/figures/full/01_01_signals_overview.png" alt="Signal inventory" width="100%"></a></p>
+<p align="left"><a href="docs/assets/figures/full/01_01_signals_overview.png"><img src="docs/assets/figures/full/01_01_signals_overview.png" alt="Signal inventory" width="78%"></a></p>
 
 IODA connectivity signals across all four study windows.
 
 ### 02. Provincial ping signal
-<p align="center"><a href="docs/assets/figures/full/02_02_ping_by_province.png"><img src="docs/assets/figures/full/02_02_ping_by_province.png" alt="Provincial ping signal" width="100%"></a></p>
+<p align="left"><a href="docs/assets/figures/full/02_02_ping_by_province.png"><img src="docs/assets/figures/full/02_02_ping_by_province.png" alt="Provincial ping signal" width="78%"></a></p>
 
 Hourly ping-responsive /24 blocks by province and event window.
 
 ### 03. National counterfactuals
-<p align="center"><a href="docs/assets/figures/full/03_03_counterfactual_national_E1_E2.png"><img src="docs/assets/figures/full/03_03_counterfactual_national_E1_E2.png" alt="National counterfactuals" width="100%"></a></p>
+<p align="left"><a href="docs/assets/figures/full/03_03_counterfactual_national_E1_E2.png"><img src="docs/assets/figures/full/03_03_counterfactual_national_E1_E2.png" alt="National counterfactuals" width="78%"></a></p>
 
 Observed signals against Bayesian no-shutdown forecasts for E1 and E2.
 
 ### 04. E1 provincial counterfactuals
-<p align="center"><a href="docs/assets/figures/full/04_04_counterfactual_provinces_E1.png"><img src="docs/assets/figures/full/04_04_counterfactual_provinces_E1.png" alt="E1 provincial counterfactuals" width="100%"></a></p>
+<p align="left"><a href="docs/assets/figures/full/04_04_counterfactual_provinces_E1.png"><img src="docs/assets/figures/full/04_04_counterfactual_provinces_E1.png" alt="E1 provincial counterfactuals" width="78%"></a></p>
 
 May 2023 event estimates across the study provinces.
 
 ### 05. E2 provincial counterfactuals
-<p align="center"><a href="docs/assets/figures/full/05_05_counterfactual_provinces_E2.png"><img src="docs/assets/figures/full/05_05_counterfactual_provinces_E2.png" alt="E2 provincial counterfactuals" width="100%"></a></p>
+<p align="left"><a href="docs/assets/figures/full/05_05_counterfactual_provinces_E2.png"><img src="docs/assets/figures/full/05_05_counterfactual_provinces_E2.png" alt="E2 provincial counterfactuals" width="78%"></a></p>
 
 Election-day estimates across the study provinces.
 
 ### 06. E3 and E4 counterfactuals
-<p align="center"><a href="docs/assets/figures/full/06_06_counterfactual_E3_E4.png"><img src="docs/assets/figures/full/06_06_counterfactual_E3_E4.png" alt="E3 and E4 counterfactuals" width="100%"></a></p>
+<p align="left"><a href="docs/assets/figures/full/06_06_counterfactual_E3_E4.png"><img src="docs/assets/figures/full/06_06_counterfactual_E3_E4.png" alt="E3 and E4 counterfactuals" width="78%"></a></p>
 
 Later event windows and their uncertainty bands.
 
 ### 07. Impact forest plot
-<p align="center"><a href="docs/assets/figures/full/07_07_impact_forest.png"><img src="docs/assets/figures/full/07_07_impact_forest.png" alt="Impact forest plot" width="100%"></a></p>
+<p align="left"><a href="docs/assets/figures/full/07_07_impact_forest.png"><img src="docs/assets/figures/full/07_07_impact_forest.png" alt="Impact forest plot" width="78%"></a></p>
 
 Posterior percentage changes and 94% HDIs for analysed series.
 
 ### 08. Recovery posteriors
-<p align="center"><a href="docs/assets/figures/full/08_08_recovery_posteriors.png"><img src="docs/assets/figures/full/08_08_recovery_posteriors.png" alt="Recovery posteriors" width="100%"></a></p>
+<p align="left"><a href="docs/assets/figures/full/08_08_recovery_posteriors.png"><img src="docs/assets/figures/full/08_08_recovery_posteriors.png" alt="Recovery posteriors" width="78%"></a></p>
 
 Estimated recovery-time distributions after the reported event end.
 
 ### 09. Posterior predictive check
-<p align="center"><a href="docs/assets/figures/full/09_09_its_ppc.png"><img src="docs/assets/figures/full/09_09_its_ppc.png" alt="Posterior predictive check" width="100%"></a></p>
+<p align="left"><a href="docs/assets/figures/full/09_09_its_ppc.png"><img src="docs/assets/figures/full/09_09_its_ppc.png" alt="Posterior predictive check" width="78%"></a></p>
 
 ITS fit and posterior predictive check for a representative series.
 
 ### 10. ITS sampler trace
-<p align="center"><a href="docs/assets/figures/full/10_10_its_trace.png"><img src="docs/assets/figures/full/10_10_its_trace.png" alt="ITS sampler trace" width="100%"></a></p>
+<p align="left"><a href="docs/assets/figures/full/10_10_its_trace.png"><img src="docs/assets/figures/full/10_10_its_trace.png" alt="ITS sampler trace" width="78%"></a></p>
 
 NUTS sampling trace used to inspect mixing and convergence.
 
 ### 11. Prior predictive check
-<p align="center"><a href="docs/assets/figures/full/11_11_its_prior_predictive.png"><img src="docs/assets/figures/full/11_11_its_prior_predictive.png" alt="Prior predictive check" width="100%"></a></p>
+<p align="left"><a href="docs/assets/figures/full/11_11_its_prior_predictive.png"><img src="docs/assets/figures/full/11_11_its_prior_predictive.png" alt="Prior predictive check" width="78%"></a></p>
 
 Prior behaviour before seeing observations.
 
 ### 12. Hierarchical model trace
-<p align="center"><a href="docs/assets/figures/full/12_12_hier_trace.png"><img src="docs/assets/figures/full/12_12_hier_trace.png" alt="Hierarchical model trace" width="100%"></a></p>
+<p align="left"><a href="docs/assets/figures/full/12_12_hier_trace.png"><img src="docs/assets/figures/full/12_12_hier_trace.png" alt="Hierarchical model trace" width="78%"></a></p>
 
 Trace diagnostics for the partially pooled province-event model.
 
 ### 13. Hierarchical effects
-<p align="center"><a href="docs/assets/figures/full/13_13_hier_province_event_effects.png"><img src="docs/assets/figures/full/13_13_hier_province_event_effects.png" alt="Hierarchical effects" width="100%"></a></p>
+<p align="left"><a href="docs/assets/figures/full/13_13_hier_province_event_effects.png"><img src="docs/assets/figures/full/13_13_hier_province_event_effects.png" alt="Hierarchical effects" width="78%"></a></p>
 
 Province and event effects after partial pooling.
 
 ### 14. Unsupervised HMM detection
-<p align="center"><a href="docs/assets/figures/full/14_14_hmm_state_probabilities.png"><img src="docs/assets/figures/full/14_14_hmm_state_probabilities.png" alt="Unsupervised HMM detection" width="100%"></a></p>
+<p align="left"><a href="docs/assets/figures/full/14_14_hmm_state_probabilities.png"><img src="docs/assets/figures/full/14_14_hmm_state_probabilities.png" alt="Unsupervised HMM detection" width="78%"></a></p>
 
 Posterior disruption probability without feeding shutdown labels to the model.
 
 ### 15. HMM sampler trace
-<p align="center"><a href="docs/assets/figures/full/15_15_hmm_trace.png"><img src="docs/assets/figures/full/15_15_hmm_trace.png" alt="HMM sampler trace" width="100%"></a></p>
+<p align="left"><a href="docs/assets/figures/full/15_15_hmm_trace.png"><img src="docs/assets/figures/full/15_15_hmm_trace.png" alt="HMM sampler trace" width="78%"></a></p>
 
 Trace diagnostics for the two-state hidden Markov model.
 
 ### 16. BNN and ITS hold-out
-<p align="center"><a href="docs/assets/figures/full/16_16_bnn_vs_its_holdout.png"><img src="docs/assets/figures/full/16_16_bnn_vs_its_holdout.png" alt="BNN and ITS hold-out" width="100%"></a></p>
+<p align="left"><a href="docs/assets/figures/full/16_16_bnn_vs_its_holdout.png"><img src="docs/assets/figures/full/16_16_bnn_vs_its_holdout.png" alt="BNN and ITS hold-out" width="78%"></a></p>
 
 Held-out coverage and error comparison for the two counterfactual models.
 
 ### 17. Model scores
-<p align="center"><a href="docs/assets/figures/full/17_17_bnn_vs_its_scores.png"><img src="docs/assets/figures/full/17_17_bnn_vs_its_scores.png" alt="Model scores" width="100%"></a></p>
+<p align="left"><a href="docs/assets/figures/full/17_17_bnn_vs_its_scores.png"><img src="docs/assets/figures/full/17_17_bnn_vs_its_scores.png" alt="Model scores" width="78%"></a></p>
 
 Predictive-score comparison between Bayesian neural network and seasonal ITS.
 
 ### 18. Impact robustness
-<p align="center"><a href="docs/assets/figures/full/18_18_bnn_vs_its_impact.png"><img src="docs/assets/figures/full/18_18_bnn_vs_its_impact.png" alt="Impact robustness" width="100%"></a></p>
+<p align="left"><a href="docs/assets/figures/full/18_18_bnn_vs_its_impact.png"><img src="docs/assets/figures/full/18_18_bnn_vs_its_impact.png" alt="Impact robustness" width="78%"></a></p>
 
 ITS and BNN impact estimates compared across analysed series.
 
 ### 19. E4 alternative signals
-<p align="center"><a href="docs/assets/figures/full/19_19_E4_alternative_signals.png"><img src="docs/assets/figures/full/19_19_E4_alternative_signals.png" alt="E4 alternative signals" width="100%"></a></p>
+<p align="left"><a href="docs/assets/figures/full/19_19_E4_alternative_signals.png"><img src="docs/assets/figures/full/19_19_E4_alternative_signals.png" alt="E4 alternative signals" width="78%"></a></p>
 
 Additional Balochistan signals examined for the 2025 event.
 
 ### 20. Research questions and models
-<p align="center"><a href="docs/assets/figures/full/20_research_questions_and_models.png"><img src="docs/assets/figures/full/20_research_questions_and_models.png" alt="Research questions and models" width="100%"></a></p>
+<p align="left"><a href="docs/assets/figures/full/20_research_questions_and_models.png"><img src="docs/assets/figures/full/20_research_questions_and_models.png" alt="Research questions and models" width="78%"></a></p>
 
 Four complementary Bayesian analyses used in the study.
 
 ### 21. Saved sampling diagnostics
-<p align="center"><a href="docs/assets/figures/full/21_saved_sampling_diagnostics.png"><img src="docs/assets/figures/full/21_saved_sampling_diagnostics.png" alt="Saved sampling diagnostics" width="100%"></a></p>
+<p align="left"><a href="docs/assets/figures/full/21_saved_sampling_diagnostics.png"><img src="docs/assets/figures/full/21_saved_sampling_diagnostics.png" alt="Saved sampling diagnostics" width="78%"></a></p>
 
 Committed diagnostics loaded from saved analysis summaries.
 
 ### 22. Verified national impacts
-<p align="center"><a href="docs/assets/figures/full/22_verified_national_impacts.png"><img src="docs/assets/figures/full/22_verified_national_impacts.png" alt="Verified national impacts" width="100%"></a></p>
+<p align="left"><a href="docs/assets/figures/full/22_verified_national_impacts.png"><img src="docs/assets/figures/full/22_verified_national_impacts.png" alt="Verified national impacts" width="78%"></a></p>
 
 Saved national impact summaries for the first two events.
 
 ### 23. Robustness and model comparison
-<p align="center"><a href="docs/assets/figures/full/23_robustness_and_model_comparison.png"><img src="docs/assets/figures/full/23_robustness_and_model_comparison.png" alt="Robustness and model comparison" width="100%"></a></p>
+<p align="left"><a href="docs/assets/figures/full/23_robustness_and_model_comparison.png"><img src="docs/assets/figures/full/23_robustness_and_model_comparison.png" alt="Robustness and model comparison" width="78%"></a></p>
 
 Saved ITS and BNN agreement plus AR(1) evidence.
 
 ### 24. Reproducible workflow
-<p align="center"><a href="docs/assets/figures/full/24_reproducible_workflow.png"><img src="docs/assets/figures/full/24_reproducible_workflow.png" alt="Reproducible workflow" width="100%"></a></p>
+<p align="left"><a href="docs/assets/figures/full/24_reproducible_workflow.png"><img src="docs/assets/figures/full/24_reproducible_workflow.png" alt="Reproducible workflow" width="78%"></a></p>
 
 How public data becomes figures, results, and report evidence.
 
