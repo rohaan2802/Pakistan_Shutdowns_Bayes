@@ -1,0 +1,786 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.2cm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{float}
+\usepackage[section]{placeins}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{longtable}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+\usepackage[nottoc,numbib]{tocbibind}
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\parskip}{3pt}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\renewcommand{\topfraction}{0.9}\renewcommand{\bottomfraction}{0.8}\renewcommand{\textfraction}{0.08}\renewcommand{\floatpagefraction}{0.8}
+\setlength{\parindent}{0pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Hidden cost of internet shutdowns in Pakistan}
+\fancyhead[R]{\small Bayesian Data Analysis, FAST-NUCES}
+\fancyfoot[C]{\small Page \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\graphicspath{{../figures/}}
+\newcommand{\code}[1]{\texttt{#1}}
+\renewcommand{\arraystretch}{1.12}
+
+\begin{document}
+
+%================ TITLE PAGE =================
+\begin{titlepage}
+\centering
+\vspace*{1.2cm}
+{\large National University of Computer and Emerging Sciences (FAST-NUCES; FAST stands for Foundation for Advancement of Science and Technology)\par}
+\vspace{0.3cm}
+{\large Bayesian Data Analysis \textendash{} Final Project Report\par}
+\vspace{2.2cm}
+{\LARGE\bfseries Measuring the Hidden Cost of Internet Shutdowns in Pakistan using Bayesian Counterfactual Modelling\par}
+\vspace{1.0cm}
+{\large A PyMC (Python library for Bayesian modelling) case-study based project\par}
+\vspace{2.0cm}
+\begin{tabular}{ll}
+\toprule
+\textbf{Group member} & \textbf{Roll number}\\
+\midrule
+Mohammad Rohaan & 22I-2327\\
+Saifullah Imran & 22I-1310\\
+Ayan Shahid & 22K-5082\\
+\bottomrule
+\end{tabular}
+\vspace{2.0cm}
+
+\begin{minipage}{0.85\textwidth}
+\small
+\textbf{Abstract.} Pakistan has gone through several government-ordered internet shutdowns, most of them affecting mobile data. They are usually covered as news, but the amount of connectivity that was lost is rarely put into numbers. We use public IODA (Internet Outage Detection and Analysis) signals for Pakistan and five provinces/territories around four reported shutdowns (May 2023, election day 8 February 2024, November 2024, August 2025 Balochistan). A Bayesian interrupted time series with daily and weekly seasonality and AR(1) (first-order autoregressive) Student-t errors is fitted on the two weeks before each shutdown and used to predict the ``no shutdown'' counterfactual. In May 2023 the number of responsive IP (Internet Protocol) address blocks in Pakistan was 9.4\% below the counterfactual (94\% HDI, highest-density interval, $-9.8$ to $-8.9$) and Google traffic (the IODA \code{gtr} signal, Google Transparency Report traffic) was 25.8\% below it ($-35.6$ to $-16.0$). A hierarchical model shows that the event matters more than the province, a two-state hidden Markov model finds the large shutdowns without labels (but misses shallow ones), and a Bayesian neural network trained with ADVI (Automatic Differentiation Variational Inference, a fast approximate fitting method) gives almost the same impact estimates. Mobile-only shutdowns are only weakly visible in these signals, so our numbers are a lower bound, and the August 2025 Balochistan shutdown could not be measured at all, even after checking every other public IODA signal for the province.
+\end{minipage}
+
+\vfill
+{\large December 2026\par}
+\end{titlepage}
+
+\tableofcontents
+
+\clearpage
+\section*{List of Abbreviations}
+\addcontentsline{toc}{section}{List of Abbreviations}
+Every abbreviation and short form used in this report is listed here with its full form. Each one is also written out at its first use in the abstract and again in the main text (and in each section where it is needed).
+
+{\small
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{8.3cm}@{}}
+\toprule
+Short form & Full form & Meaning in this report\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+ADVI & Automatic Differentiation Variational Inference & Fast approximate Bayesian fitting method that replaces the posterior by a simple distribution fitted by optimisation (used for the BNN).\\
+AI & artificial intelligence & Computer tools used for help with code, debugging and writing.\\
+API & application programming interface & The way a program requests data from a web service (the IODA API).\\
+AR(1) & first-order autoregressive (process) & Each residual depends on the previous one: $r_t=\rho r_{t-1}+\varepsilon_t$.\\
+ASN & autonomous system number & Identifier of one network operator on the internet.\\
+BF & Bayes factor & Ratio of the marginal likelihoods of two models; large values favour the numerator model.\\
+BGP & Border Gateway Protocol & Protocol with which networks announce which IP address blocks they can reach; the IODA \code{bgp} signal counts visible routed prefixes.\\
+BNN & Bayesian neural network & Neural network whose weights have posterior distributions; used as a flexible forecaster (Part B).\\
+CI & credible interval & Bayesian interval that contains the parameter with the stated probability (the report writes ``credible interval'' or uses the HDI).\\
+cf & counterfactual & The ``no shutdown'' prediction (in equations).\\
+E1--E4 & Event 1 to Event 4 & The four shutdowns studied: E1 May 2023 nationwide; E2 8 February 2024 election day; E3 November 2024 protest; E4 August 2025 Balochistan.\\
+ELBO & evidence lower bound & Quantity that ADVI maximises; it equals the negative KL divergence between the approximation and the posterior plus a constant.\\
+ELPD (elpd) & expected log pointwise predictive density & Out-of-sample prediction score estimated by PSIS-LOO; higher is better.\\
+ESS & effective sample size & Number of independent draws that the correlated MCMC draws are worth.\\
+FA & false alarm & An hour flagged as disrupted outside the reported shutdown (``FA h/week'' = false-alarm hours per week).\\
+FAST-NUCES & Foundation for Advancement of Science and Technology, National University of Computer and Emerging Sciences & Our university.\\
+gtr & Google Transparency Report (traffic) & IODA signal: how much traffic reaches Google services; called ``Google'' in tables.\\
+GLM & generalised linear model & Name of the gallery section of pick A1.\\
+h & hour(s) & Unit of time (``76 h'').\\
+HDI & highest-density interval & Narrowest interval containing the stated share (94\%) of the posterior.\\
+HMM & hidden Markov model & Model with a hidden normal/disrupted state that switches over time.\\
+ICMP & Internet Control Message Protocol & The protocol behind ``ping'' probes, small echo requests that responsive devices answer.\\
+IEEE & Institute of Electrical and Electronics Engineers & Professional society (appears in a reference title).\\
+IODA & Internet Outage Detection and Analysis & Georgia Tech project that publishes internet connectivity signals; our only data source.\\
+IP, IPv4 & Internet Protocol, version 4 & Addressing system of the internet; IPv4 addresses have 32 bits.\\
+/24 prefix & block of 256 IPv4 addresses & All addresses that share the first 24 bits; the unit counted by \code{ping-slash24}.\\
+ISP & internet service provider & Company that sells internet access, for example Pakistan Telecommunication Company Limited (PTCL) or Jazz.\\
+ITS & interrupted time series & Design that compares a series after an intervention with a prediction of how it would have continued.\\
+JAX & name of a Google library (not an acronym) & Library for fast compiled array code with automatic differentiation; the backend used by NumPyro.\\
+JSON & JavaScript Object Notation & Plain-text data format of the raw IODA downloads.\\
+KL & Kullback--Leibler (divergence) & Measure of how different two distributions are; minimised by ADVI.\\
+KP & Khyber Pakhtunkhwa & Province of Pakistan.\\
+LGCP & log-Gaussian Cox process & Spatial point-process model of gallery pick A4.\\
+LOO & leave-one-out cross-validation & Prediction check that leaves each data point out in turn.\\
+MAD & median absolute deviation & Robust measure of spread used to scale the HMM input.\\
+MAPE & mean absolute percentage error & Average forecast error as a percentage of the true value.\\
+MCMC & Markov chain Monte Carlo & Family of sampling algorithms for posteriors; NUTS is one.\\
+merit-nt & Merit network telescope & IODA signal: unsolicited background traffic reaching an unused block of addresses (``NT'' = network telescope).\\
+NAT & Network Address Translation & Many users share one public IP address (mobile carriers).\\
+NUTS & No-U-Turn Sampler & Adaptive Hamiltonian Monte Carlo algorithm of PyMC and NumPyro.\\
+PKT & Pakistan Time & UTC+5.\\
+PPC & posterior predictive check & Compare data simulated from the fitted model with the observed data.\\
+PSIS-LOO & Pareto-smoothed importance sampling leave-one-out cross-validation & Fast, stable approximation of LOO; the Pareto-$k$ value shows how reliable it is (above 0.7 is a warning).\\
+PTI & Pakistan Tehreek-e-Insaf & Political party whose protests led to E3.\\
+PyMC & name of a Python library (from ``Python'' and ``MC'', Monte Carlo) & Python library for Bayesian modelling and sampling; all models are written in it.\\
+P(drop) & probability of a drop & Posterior probability that the observed signal is below the counterfactual.\\
+R-hat ($\hat R$) & potential scale reduction factor & Convergence statistic that compares chains; at most 1.01 is good.\\
+RQ1--RQ4 & research questions 1 to 4 & The four research questions of Section~2: impact, provinces, recovery and detection.\\
+SD & standard deviation & Spread of a distribution (robust SD: measured with the MAD).\\
+SDE & stochastic differential equation & Differential equation with a random term; the continuous-time version of AR(1).\\
+se & standard error & Uncertainty of an estimate; used in the hierarchical model.\\
+SMC & Sequential Monte Carlo & Sampling method that also estimates the marginal likelihood (used for the Bayes factor).\\
+UTC & Coordinated Universal Time & World reference time used for all data.\\
+VI & variational inference & Fitting a simple distribution to the posterior by optimisation (see ADVI).\\
+WAIC & Widely Applicable Information Criterion & Predictive score (appears in a reference title).\\
+3G/4G & third/fourth-generation mobile data & Mobile network standards switched off in E4.\\
+\end{longtable}
+}
+
+\paragraph{IODA datasource names in plain words.} \code{ping-slash24}: how many /24 address blocks answer ping probes (the main signal, called ``ping''). \code{gtr}: Google Transparency Report traffic (called ``Google''). \code{merit-nt}: background traffic caught by Merit's network telescope. \code{bgp}: how many address blocks are announced through BGP routing. \code{ping-slash24-loss}: the share of probes that get no answer. \code{ping-slash24-latency}: how long answers take. \code{ping-slash24}'s ``slash24'' means /24 prefix.
+\clearpage
+
+%================ 1 =================
+\section{Introduction and problem statement}
+
+Internet shutdowns are now a common tool in Pakistan. During political events, protests and elections the government has suspended mobile data nationally or in particular regions. Access Now's \#KeepItOn reporting counted 21 shutdowns in Pakistan in 2024 alone \cite{accessnow}. These shutdowns affect students, freelancers, online businesses, banking and emergency communication, but the public record is mostly news reports and descriptive dashboards. Basic questions such as how much connectivity was actually lost, which regions were hit harder and how long recovery took are rarely answered with numbers, and almost never with an honest statement of uncertainty. We could find very little prior work that uses Bayesian methods to measure the size of such impacts with uncertainty.
+
+The difficulty is that the quantity of interest is not directly observed. We see the connectivity signal \emph{during} a shutdown, but not what the signal \emph{would have been} without it. Our approach is to treat this as a counterfactual prediction problem: we learn what ``normal'' looked like in the days before a shutdown, predict the normal pattern forward through the shutdown period, and compare it with what was observed. Doing this in a Bayesian way gives a full posterior for the lost connectivity rather than a single number, and it makes it natural to add structure such as pooling across provinces or a hidden ``disrupted'' state.
+
+The project is built on the Example Gallery of PyMC (a Python library for Bayesian modelling and probabilistic programming) \cite{pymcgallery}, as the course requires. In Phase~2 the group chose one example from each of the seven Part~A sections and one Part~B example. Table~\ref{tab:gallery} lists all eight picks and says, for each one, whether it is \emph{implemented} in the final code, \emph{used as an idea} that shapes a model without being coded as a separate analysis, or \emph{dropped}, and why.
+
+\begin{table}[htbp]
+\centering
+\caption{The group's eight PyMC (a Python library for Bayesian modelling) gallery picks from Phase 2 and how each one relates to the final project. A1--A7 number the seven Part~A sections of the gallery; ``Part B'' is the variational-inference section.}
+\label{tab:gallery}
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{1.9cm}X@{}}
+\toprule
+Gallery pick (section) & Status & How it relates to the project\\
+\midrule
+A1 Discrete Choice and Random Utility Models (GLM, Generalised Linear Models section) & Dropped (optional extension) & Proposed as an optional extension for modelling how users or ISPs (internet service providers) switch between options (for example mobile versus fixed line) during a shutdown. This needs user-level choice data, which public IODA (Internet Outage Detection and Analysis) signals do not contain, so it was not implemented.\\
+A2 Forecasting Hurricane Trajectories with State Space Models (Case Studies) & Used as an idea & The latent-state view of a time series: the ITS (interrupted time series) residual $r_t$ is a latent AR(1) (first-order autoregressive) state that is carried forward to build the counterfactual (Section~\ref{sec:its}). No separate state space model is fitted.\\
+A3 Bayesian Non-parametric Causal Inference (Causal Inference) & Used as the framework & The causal framing of the whole project: the shutdown effect is the gap between the observed series and the posterior predictive ``no shutdown'' potential outcome, as in an ITS (interrupted time series) design (Sections~\ref{sec:its}, \ref{sec:rq1}). The BNN (Bayesian neural network) of Part~B is the non-parametric version of the counterfactual mean.\\
+A4 Modeling spatial point patterns with a marked log-Gaussian Cox process (LGCP) (Gaussian Processes) & Dropped (optional extension) & Proposed for the province/space view: outage events as points in space and time, with their size as the mark. With only four well-documented events and five regions such a spatial model cannot be estimated reliably, and province differences were analysed with a hierarchical model instead (Section~\ref{sec:hier}).\\
+A5 Inferring parameters of SDEs (stochastic differential equations) using a Euler--Maruyama scheme (Time Series) & Used as an idea & The AR(1) error term is the Euler--Maruyama discretisation of an Ornstein--Uhlenbeck stochastic differential equation (SDE), which is how we interpret $\rho$ (Section~\ref{sec:its}).\\
+A6 Bayes Factors and Marginal Likelihood (Diagnostics and Model Criticism) & Implemented & Sequential Monte Carlo (SMC) marginal likelihood to test whether the AR(1) error term is needed (Section~\ref{sec:bf}).\\
+A7 Hidden Markov Models in PyMC: marginalize and recover a DiscreteMarkovChain (Mixture Models) & Implemented & Unsupervised detection of normal versus disrupted hours (research question 4, RQ4): the discrete states are marginalised with the forward algorithm and recovered afterwards with forward--backward (Section~\ref{sec:hmm}). The HMM (hidden Markov model) is a model whose hidden state, here ``normal'' or ``disrupted'', switches over time.\\
+Part B: Variational Inference: Bayesian Neural Networks (Variational Inference section) & Implemented & A BNN (Bayesian Neural Network) trained with ADVI (Automatic Differentiation Variational Inference) is used as a flexible alternative forecaster and compared with the ITS (Section~\ref{sec:bnn}).\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+%================ 2 =================
+\section{Research questions and objectives}
+
+The main objective is to estimate, with full posterior uncertainty, the connectivity lost during reported shutdowns in Pakistan, and to see what can and cannot be measured with public data. We ask four research questions from the approved proposal and one Part~B question:
+
+\begin{description}[leftmargin=1.2cm,style=nextline]
+\item[RQ1] How much connectivity was lost during major shutdowns compared with a counterfactual ``no shutdown'' scenario?
+\item[RQ2] Do some provinces (for example Balochistan or Khyber Pakhtunkhwa) suffer bigger or longer disruptions than others?
+\item[RQ3] How long does connectivity take to recover after a shutdown ends?
+\item[RQ4] Can hidden ``normal'' and ``disrupted'' states be detected automatically, without shutdown labels?
+\item[Part B] Does a BNN (Bayesian neural network) trained with ADVI (Automatic Differentiation Variational Inference) give better or better-calibrated counterfactuals than the seasonal ITS (interrupted time series) model? We compare the two with PSIS-LOO (Pareto-Smoothed Importance Sampling Leave-One-Out cross-validation) and hold-out coverage.
+\end{description}
+
+Concretely, the objectives were: (i) collect and clean hourly connectivity series for Pakistan and its provinces around four shutdowns; (ii) build and check a Bayesian counterfactual model and report impact and recovery time with 94\% credible intervals; (iii) pool the estimates across provinces and events; (iv) build an unsupervised detector; and (v) compare a flexible forecaster against the simpler model, all in PyMC (a Python library for Bayesian modelling) with standard convergence diagnostics.
+
+%================ 3 =================
+\section{Dataset description and preprocessing}\label{sec:data}
+
+\subsection{Data source and signals}
+All connectivity data come from IODA, the Internet Outage Detection and Analysis project at Georgia Tech \cite{ioda}. IODA has a public API (application programming interface, a way for programs to request data) that needs no key. We downloaded 86 raw JSON (JavaScript Object Notation, a plain-text data format) files (signals plus IODA's own outage alerts, including four extra Balochistan files used only for the check of the fourth shutdown event, E4, in Section~\ref{sec:rq1}; the four events E1--E4 are listed in Table~\ref{tab:events}) and kept them unchanged in \code{data/raw/}. The entities are Pakistan and five sub-national regions: Punjab (IODA region 3087), Sindh (3088), Balochistan (3082), Khyber Pakhtunkhwa (``KP'', 3089) and Islamabad Capital Territory (3084). Table~\ref{tab:signals} lists the four signals.
+
+\begin{table}[htbp]
+\centering
+\caption{IODA (Internet Outage Detection and Analysis) signals downloaded for the project. The names in the first column are the IODA datasource names; ``slash24'' refers to /24 prefixes, blocks of 256 consecutive IPv4 addresses.}
+\label{tab:signals}
+\small
+\begin{tabularx}{\textwidth}{@{}l X l l X@{}}
+\toprule
+Signal & What it measures & Resolution & Coverage & Use\\
+\midrule
+\code{ping-slash24} (ping on /24 blocks) & Number of /24 IPv4 (Internet Protocol version 4) address blocks, each a block of 256 consecutive addresses, in which at least one address answers active probing (``ping'' probes, ICMP, the Internet Control Message Protocol) & 10 min & Pakistan + 5 regions & Main signal (all models)\\
+\code{gtr} (Google Transparency Report) & Google Transparency Report traffic: how much traffic reaches Google services (search) from the place & 30 min & Pakistan only & Second national signal\\
+\code{merit-nt} (Merit network telescope, NT) & Unsolicited background traffic reaching a network telescope, an unused block of addresses that only receives stray traffic, run by Merit Network & 5 min & all & Inspected, not modelled (very noisy, for example 0--3 per bin in Balochistan)\\
+\code{bgp} (Border Gateway Protocol) & Number of routed IP prefixes visible in BGP, the protocol by which networks announce which address blocks they can reach & 5 min & all & Inspected, not modelled (step-like; mobile shutdowns do not withdraw routes)\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+IODA returns empty Google traffic series for the provinces, so Google traffic is only available at national level. In the rest of the report ``ping'' means \code{ping-slash24} and ``Google'' means \code{gtr} (Google Transparency Report traffic).
+
+\subsection{Shutdown events}
+The shutdown windows (Table~\ref{tab:events}) were taken from public reports, not from our data, so that the models are not tuned to the answer. All times are UTC (Coordinated Universal Time) unless marked PKT (Pakistan Time, UTC+5).
+
+\begin{table}[htbp]
+\centering
+\caption{Shutdown events studied (\code{data/processed/events.csv}). E1--E4 are the labels used for the four events throughout the report; UTC is Coordinated Universal Time; PTI is Pakistan Tehreek-e-Insaf, a political party; 3G/4G are third- and fourth-generation mobile data.}
+\label{tab:events}
+\small
+\begin{tabularx}{\textwidth}{@{}l X l l r X@{}}
+\toprule
+Label & Event & Start (UTC) & End (UTC) & Hours & Entities modelled\\
+\midrule
+E1 & Nationwide mobile shutdown after Imran Khan's arrest & 2023-05-09 13:00 & 2023-05-12 17:00 & 76 & Pakistan + all 5\\
+E2 & General-election-day mobile data and voice shutdown & 2024-02-08 02:00 & 2024-02-08 15:00 & 13 & Pakistan + all 5\\
+E3 & PTI (Pakistan Tehreek-e-Insaf) protest shutdown (Islamabad/Rawalpindi, parts of Punjab and KP) & 2024-11-22 19:00 & 2024-11-27 02:00 & 103 & Pakistan, Islamabad, Punjab, KP\\
+E4 & Province-wide Balochistan 3G/4G (third/fourth-generation mobile data) suspension & 2025-08-05 16:00 & 2025-08-21 12:00 & 380 & Balochistan, Pakistan\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Sources: E1 from Internet Society Pulse \cite{pulse2023} and Cloudflare \cite{cfq2, cfpk}; E2 from Internet Society Pulse \cite{pulse2024, pulseblog2024}; E3 from Dawn \cite{dawn1, dawn2} and Amnesty International \cite{amnesty}; E4 from Internet Society Pulse \cite{pulse2025} and Dawn \cite{dawn3}. For E3 the reports only give the start date, so we took 00:00 PKT (Pakistan Time) on 23 November as the start. For E4 the restoration hour on 21 August is approximate.
+
+Download windows were 18 April to 26 May 2023 for E1 (912 h), 15 January to 20 February 2024 for E2 (864 h), 1 November to 6 December 2024 for E3 (840 h) and 10 July to 15 September 2025 for E4 (1608 h).
+
+\subsection{Preprocessing}
+Preprocessing is in \code{src/data\_prep.py} and notebook 01.
+\begin{enumerate}
+\item Each raw value list is turned into a series indexed by UTC time, and \code{None} becomes missing.
+\item Values are aggregated to one hour. For \code{ping-slash24} we use the hourly median, which removes single 10-minute probing glitches; for \code{gtr} we use the hourly mean.
+\item An hour with fewer than half of its expected samples is set to missing. Nothing is imputed; the models simply skip missing hours.
+\item Missing shares (\code{results/data\_inventory.csv}): \code{gtr} has no missing hours in any window. \code{ping-slash24} has at most 12.5\% missing in the E1 window (a gap around 28 April to 1 May 2023), at most 4.5\% in E4, 0.8\% in E3 and none in E2.
+\item Inside each model the signal is log-transformed and standardised with the mean and standard deviation of the training window.
+\end{enumerate}
+
+Figure~\ref{fig:signals} shows the raw hourly signals around each event. The drop in E1 is obvious in \code{ping-slash24} and Google traffic, but \code{bgp} hardly moves, which is expected because a mobile data shutdown does not withdraw routes.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\textwidth]{fig01_signals_overview.png}
+\caption{Raw hourly IODA signals (\code{gtr}, \code{ping-slash24}, \code{merit-nt}, \code{bgp}) around each shutdown; the red band is the reported window.}
+\label{fig:signals}
+\end{figure}
+
+%================ 4 =================
+\section{Bayesian model formulation and justification}\label{sec:models}
+
+\textit{Event labels used in this section:} E1 (May 2023 nationwide shutdown), E2 (8 February 2024 election-day shutdown), E3 (November 2024 protest shutdown) and E4 (August 2025 Balochistan shutdown); see Table~\ref{tab:events}.\par\smallskip
+
+We use four models. All of them are written in PyMC 5.28.5 (a Python library for Bayesian modelling) \cite{pymc} and checked with ArviZ 0.22.0 (a Python library for diagnosing and plotting Bayesian models) \cite{arviz}.
+
+\subsection{Main model: Bayesian interrupted time series (ITS) with first-order autoregressive (AR(1)) Student-t errors}\label{sec:its}
+The ITS model (\code{src/models.py}, notebook 02) works on the standardised log signal $z_t=(\log y_t-m)/s$, where $m$ and $s$ are the mean and standard deviation of $\log y$ over the training window:
+\begin{equation}
+z_t = f(x_t) + r_t,\qquad r_t=\rho\,r_{t-1}+\varepsilon_t,\qquad \varepsilon_t\sim\text{StudentT}(\nu,0,\sigma),
+\end{equation}
+\begin{equation}
+f(x_t)=\alpha+\beta w_t+\sum_{k=1}^{3}\Big[a_k\cos\tfrac{2\pi k h_t}{24}+b_k\sin\tfrac{2\pi k h_t}{24}\Big]+\sum_{k=1}^{2}\Big[c_k\cos\tfrac{2\pi k d_t}{7}+e_k\sin\tfrac{2\pi k d_t}{7}\Big].
+\end{equation}
+Here $h_t$ is the hour of day in PKT (Pakistan Time), $d_t$ the fractional day of week in PKT and $w_t$ the number of weeks since the start of training. The model is fitted only on the 14 days before the reported start; the shutdown and the five days after it are not used for fitting.
+
+Why this structure:
+\begin{itemize}
+\item A trend plus daily and weekly cycles is a simple description of ``normal'' usage, and every parameter has a clear meaning.
+\item The Student-t likelihood keeps the fit from being pulled by single probing spikes.
+\item Hourly connectivity is strongly autocorrelated. If the residuals were treated as independent, the counterfactual band would be far too narrow and every small wiggle would look like an effect. The AR(1) (first-order autoregressive) term, in which each residual depends on the previous one, fixes this, and the Bayes factor in Section~\ref{sec:bf} supports it strongly.
+\item AR(1) with coefficient $\rho$ is the Euler--Maruyama discretisation of an Ornstein--Uhlenbeck process $\mathrm{d}r=-\theta r\,\mathrm{d}t+\eta\,\mathrm{d}W_t$ with $\rho=1-\theta\Delta t$, which links the model to the SDE (stochastic differential equation) and state space examples in the gallery. The residual is a latent state that is carried forward when we build the counterfactual.
+\end{itemize}
+
+\paragraph{Counterfactual.} For each posterior draw we simulate the AR(1) path forward from the last training residual over the shutdown and the following five days. This gives a posterior predictive ``no shutdown'' path $\tilde y_t$ on the original scale. In the language of the non-parametric causal inference example, $\tilde y_t$ is the potential outcome without treatment. The idea is the same as the Bayesian structural time-series ``causal impact'' approach of Brodersen et al.\ \cite{brodersen}, but with a simpler mean function and a hand-built error model.
+
+\paragraph{Impact (research question 1, RQ1).} Over the reported shutdown hours $T$, and for every draw,
+\begin{equation}
+\text{pct}=100\left(\frac{\sum_{t\in T}y_t}{\sum_{t\in T}\tilde y_t}-1\right),\qquad
+\text{lost connectivity-hours}=\sum_{t\in T}\left(1-\frac{y_t}{\tilde y_t}\right).
+\end{equation}
+One lost connectivity-hour equals one hour of complete loss of the measured signal. Both quantities have full posteriors, and we also report $P(\text{drop})=P(\text{pct}<0)$.
+
+\paragraph{Recovery (research question 3, RQ3).} For draw $d$ and $h$ hours after the end of training, the lower edge of the 94\% predictive band is
+\begin{equation}
+L_{d,t}=\text{cf}_{d,t}+q_{0.03}(t_{\nu_d})\,\sigma_d\sqrt{\frac{1-\rho_d^{2h}}{1-\rho_d^{2}}},
+\end{equation}
+where $\text{cf}_{d,t}$ is the counterfactual mean on the $z$ scale and $q_{0.03}(t_{\nu_d})$ is the 3\% quantile of a standard Student-t. Recovery time is the number of hours from the reported end to the first observed hour that starts a run of six consecutive observed hours with $z_t\ge L_{d,t}$. If this does not happen within five days, the draw is recorded as not recovered ($\infty$).
+
+\subsection{Hierarchical model across provinces and events (research question 2, RQ2)}\label{sec:hier}
+To compare provinces we use one row per (province, event) pair inside the event scope, from \code{ping-slash24} only: 14 rows in total (E1 $\times5$, E2 $\times5$, E3 $\times3$, E4 $\times1$). The outcome $y_i$ is the posterior mean of the average log ratio $\overline{\log(y_t/\tilde y_t)}$ from the ITS, and $se_i$ (standard error) is its posterior standard deviation (\code{src/hier\_model.py}, notebook 03):
+\begin{equation}
+y_i\sim N(\theta_i, se_i),\qquad \theta_i=\mu+\sigma_p z^{(p)}_{\text{prov}[i]}+\sigma_e z^{(e)}_{\text{event}[i]}+\tau z^{(r)}_i,\qquad z^{(\cdot)}\sim N(0,1).
+\end{equation}
+This is a two-stage meta-analysis with crossed province and event effects. The non-centred form ($\sigma\cdot z$) avoids the funnel geometry that small groups usually produce. Partial pooling is the natural choice here: some province estimates are precise (E1 Punjab) and others are very uncertain (E2 Balochistan), and pooling lets the uncertain ones borrow strength without forcing all provinces to be equal. As a comparison we fit the same model without province effects.
+
+\subsection{Two-state hidden Markov model (HMM) for research question 4 (RQ4)}\label{sec:hmm}
+The HMM (hidden Markov model; \code{src/hmm\_model.py}, notebook 04) is never told when the shutdowns happened. Its input is a de-seasonalised series
+\begin{equation}
+x_t=\frac{\log y_t-b_t}{\text{MAD}},
+\end{equation}
+where $b_t$ is the median of $\log y$ at the same hour 1, 2, 7, 8 and 14 days earlier (at least three must exist) and MAD (median absolute deviation, a robust measure of spread that single outliers hardly affect) is a robust scale over the window. The baseline only uses past values and follows both the daily and the weekly cycle. The hidden state $S_t\in\{0=\text{normal},1=\text{disrupted}\}$ is a Markov chain with transition matrix
+\begin{equation}\begin{gathered}
+P=\begin{pmatrix}1-p_{01} & p_{01}\\ p_{10} & 1-p_{10}\end{pmatrix},\qquad \delta=\delta_{\min}+\delta_{\text{extra}},\\
+x_t\mid S_t{=}0\sim\text{StudentT}(4,\mu_0,\sigma_0),\qquad x_t\mid S_t{=}1\sim\text{StudentT}(4,\mu_0-\delta,\sigma_1),
+\end{gathered}\end{equation}
+with fixed initial probabilities $(0.99, 0.01)$ and $\delta_{\min}=3$ robust SDs (robust standard deviations, units of the MAD-based scale): the disrupted mean is forced to lie at least three robust SDs below the normal mean, which both removes label switching and defines a ``disruption'' as a large drop. As in the gallery HMM (hidden Markov model) example, the discrete states are marginalised out with the forward algorithm \cite{rabiner}. With scaled forward variables
+\begin{equation}
+\alpha_t(j)=\frac{1}{c_t}\,p(x_t\mid S_t=j)\sum_i \alpha_{t-1}(i)P_{ij},\qquad \log p(x_{1:T}\mid\cdot)=\sum_t \log c_t,
+\end{equation}
+the likelihood is added to the model as a \code{pm.Potential}, written with \code{pytensor.scan} (PyTensor is the computation library underneath PyMC; \code{scan} is its loop operation). After sampling, the state probabilities $P(S_t=1\mid x)$ are recovered with forward--backward and averaged over 400 posterior draws. An hour is flagged as disrupted when this probability is above 0.5, and an episode needs at least three consecutive flagged hours.
+
+\subsection{Bayesian neural network (BNN) with Automatic Differentiation Variational Inference (ADVI), Part B}\label{sec:bnn}
+For Part B we replace the seasonal mean $f(x_t)$ of the ITS with a small neural network with two hidden layers of 8 tanh units:
+\begin{equation}
+f(x_t)=W_o^\top\tanh\!\big(W_2^\top\tanh(W_1^\top x_t+b_1)+b_2\big)+b_o,
+\end{equation}
+with inputs $[w_t,\ \cos/\sin(2\pi h_t/24),\ \cos/\sin(4\pi h_t/24),\ \cos/\sin(2\pi d_t/7)]$. The noise model is identical to the ITS (AR(1) Student-t with the same priors), so the comparison is only about the mean function. The BNN (Bayesian neural network) can learn shapes that a few Fourier terms cannot, which is the ``non-parametric'' side of the causal inference example.
+
+\subsection{Model assumptions}\label{sec:assumptions}
+All conclusions in Section~\ref{sec:results} are conditional on the following assumptions. Section~\ref{sec:limits} discusses where each of them is weakest.
+\begin{enumerate}[label=(A\arabic*),leftmargin=1.1cm]
+\item \textbf{The pre-event window represents normal behaviour.} The 14 days before each reported start describe how the signal behaves without a shutdown; nothing unusual (another outage, a measurement change) happens inside them.
+\item \textbf{No other concurrent shock.} During the shutdown window nothing else changes connectivity or usage, so the whole gap between observed and counterfactual is attributed to the shutdown. Known risks are the election-day public holiday (E2) and protests and curfews (E1, E3).
+\item \textbf{Trend and seasonality continue.} The linear trend and the daily and weekly cycles learned in training continue unchanged through the shutdown and the five days after it.
+\item \textbf{Reported event times are accurate.} Start and end hours come from public reports. They are approximate for the E3 start (only the date is reported) and the E4 restoration hour.
+\item \textbf{The IODA (Internet Outage Detection and Analysis) signals are valid proxies of connectivity.} \code{ping-slash24} (responsive /24 address blocks) and Google traffic move with real connectivity. Because \code{ping-slash24} mostly sees fixed-line networks, it gives a \emph{lower bound} for mobile shutdowns.
+\item \textbf{AR(1) Student-t errors.} Departures from the seasonal mean follow a stationary AR(1) process ($0<\rho<1$) with Student-t innovations and constant scale $\sigma$; occasional spikes are handled by the heavy tails.
+\item \textbf{Exchangeability for partial pooling.} Before seeing the data, provinces are exchangeable with each other and so are events, so their effects can be drawn from common normal distributions; the first-stage ITS posterior of each (province, event) pair is summarised well by its mean and SD.
+\item \textbf{HMM structure.} Each hour is in one of two hidden states (normal or disrupted); the states form a first-order Markov chain with transition probabilities that are fixed over the whole window; given the state, hours are independent with Student-t emissions; and a disruption is a drop of at least $\delta_{\min}=3$ robust SDs below the normal level of the de-seasonalised input.
+\item \textbf{BNN / ITS forecasting assumptions.} The BNN mean function depends only on the same time features as the ITS (trend, hour of day, day of week), shares its AR(1) Student-t noise model, and its mean-field ADVI (Automatic Differentiation Variational Inference) approximation is close enough to the posterior to give usable predictive intervals; the hold-out days $-3$ to $0$ behave like the training days.
+\end{enumerate}
+
+%================ 5 =================
+\section{Prior selection and likelihood specification}\label{sec:priors}
+
+\textit{Event labels used in this section:} E1 (May 2023 nationwide shutdown), E2 (8 February 2024 election-day shutdown), E3 (November 2024 protest shutdown) and E4 (August 2025 Balochistan shutdown); see Table~\ref{tab:events}.\par\smallskip
+
+Because every signal is log-transformed and standardised on the training window, the priors can be weakly informative on a common scale. Table~\ref{tab:priors} collects them.
+
+\begin{table}[htbp]
+\centering
+\caption{Priors and likelihoods of the four models.}
+\label{tab:priors}
+\small
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\toprule
+Model & Parameter & Prior / likelihood and reason\\
+\midrule
+ITS (interrupted time series) & $\alpha$ & $N(0,1)$: level of the standardised series is near 0.\\
+ & $\beta$ & $N(0,0.25)$: trend per week, small on the standardised scale.\\
+ & $a_k,b_k,c_k,e_k$ & $N(0,0.5)$: seasonal amplitudes of up to about one SD (standard deviation).\\
+ & $\rho$ & $\text{Beta}(2,2)$: AR (first-order autoregressive) coefficient in $(0,1)$, no strong preference.\\
+ & $\sigma$ & $\text{HalfNormal}(0.5)$: innovation scale.\\
+ & $\nu$ & $\text{Gamma}(2,0.1)$: allows heavy tails but also near-normal errors.\\
+ & likelihood & $z_t\mid z_{t-1}\sim\text{StudentT}\big(\nu,\ f(x_t)+\rho\,(z_{t-1}-f(x_{t-1})),\ \sigma\big)$; if $z_{t-1}$ is missing the stationary scale $\sigma/\sqrt{1-\rho^2}$ is used.\\
+\midrule
+Hierarchical & $\mu$ & $N(0,0.2)$: average log ratio; $-0.1$ is about $-9.5\%$.\\
+ & $\sigma_p,\sigma_e$ & $\text{HalfNormal}(0.1)$: province and event spreads of a few percent.\\
+ & $\tau$ & $\text{HalfNormal}(0.05)$: leftover province $\times$ event variation.\\
+ & likelihood & $y_i\sim N(\theta_i, se_i)$ with $se_i$ known from the ITS (interrupted time series) posterior.\\
+\midrule
+HMM (hidden Markov model) & $p_{01}$ & $\text{Beta}(1,50)$: entering a disruption is rare.\\
+ & $p_{10}$ & $\text{Beta}(1,10)$: disruptions last a few hours or more.\\
+ & $\mu_0$ & $N(0,0.5)$: normal hours sit near the baseline.\\
+ & $\delta$ & $3+\text{Gamma}(2,0.5)$ (prior mean 7): the disrupted mean is at least 3 robust SDs (standard deviations) below the normal mean, which also prevents label switching.\\
+ & $\sigma_0$ & $\text{LogNormal}(0,0.3)$: $x_t$ is already in robust-SD (robust standard deviation) units.\\
+ & $\sigma_1$ & $\sigma_0+\text{HalfNormal}(1.5)$: disrupted hours are at least as variable as normal ones.\\
+ & likelihood & StudentT(4) emission in both states, states marginalised (forward algorithm).\\
+\midrule
+BNN (Bayesian neural network) & all weights, biases & $N(0,1)$; noise model and priors as in the ITS.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+We checked the ITS priors with a prior predictive simulation (Figure~\ref{fig:priorpred}). 94\% of prior predictive $|z|$ values are below 2.07, so the priors produce series on the same scale as the standardised data, without extreme values, while still allowing a wide range of seasonal shapes.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.7\textwidth]{fig11_its_prior_predictive.png}
+\caption{Prior predictive draws of the standardised log signal from the ITS model.}
+\label{fig:priorpred}
+\end{figure}
+
+The HMM (hidden Markov model) priors needed more care, and the final version is the result of three rounds. In a first run with plain HalfNormal priors on both emission scales, several chains settled in a different mode (maximum $\hat R$, R-hat, the convergence statistic that should be at most 1.01, of 2.07, 6 non-converged series; not reported). Using $\sigma_0\sim\text{LogNormal}(0,0.3)$ with $\sigma_1=\sigma_0+\text{HalfNormal}(1.5)$, a $\delta\sim\text{Gamma}(8,2)$ prior, a Normal disrupted emission and starting all chains near the large-drop region fixed most series, but 4 of 20 fits still did not converge ($\hat R$ up to 1.74). Diagnosing those four showed that the likelihood was multimodal for a structural reason: in series with level shifts (E3 Islamabad, E2 Google traffic) a chain could use the ``disrupted'' state for a small level shift ($\delta\approx1$) instead of a real drop, and in series with drops of very different depth (E1 Islamabad, E2 Sindh) a single Normal emission could be matched by either a deep or a shallow state. The final model therefore (i) puts the ordering and a minimum separation directly into the parameterisation, $\delta=3+\text{Gamma}(2,0.5)$, (ii) uses a Student-t emission in the disrupted state as well, and (iii) uses longer tuning (2000), \code{target\_accept} 0.95 and a data-driven starting value for $\mu_0$. The same model is used for all 20 series, and no seed was tuned. \emph{Consequence:} the posterior of $\delta$ sits close to the 3-SD floor in 14 of the 20 series (posterior mean below 3.2; Table~\ref{tab:hmm}), so for these the data are happy with ``at least a 3-SD drop'' and $\delta_{\min}$ is doing real work. This is the price of convergence: the stricter definition of ``disrupted'' lowers recall for shallow drops (Section~\ref{sec:rq4}).
+
+%================ 6 =================
+\section{Model implementation and posterior inference}\label{sec:impl}
+
+\textit{Event labels used in this section:} E1 (May 2023 nationwide shutdown), E2 (8 February 2024 election-day shutdown), E3 (November 2024 protest shutdown) and E4 (August 2025 Balochistan shutdown); see Table~\ref{tab:events}.\par\smallskip
+
+The code is organised as reusable modules in \code{src/} and five notebooks that are executed in order by \code{run\_all.sh}. Random seeds are fixed (\code{SEED = 2026}, the random-number seed, plus an offset per series).
+
+\begin{itemize}
+\item \textbf{ITS (interrupted time series):} NUTS (No-U-Turn Sampler, an adaptive Hamiltonian Monte Carlo algorithm and a type of MCMC, Markov chain Monte Carlo), 4 chains $\times$ 1000 draws after 1000 tuning steps, target acceptance 0.9; 22 series (event $\times$ entity $\times$ signal), about 116 s in total. Posterior predictive samples are drawn for the training window and the counterfactual is simulated per draw as described in Section~\ref{sec:its}.
+\item \textbf{Hierarchical:} NUTS (No-U-Turn Sampler), 4 chains $\times$ 2000 draws after 2000 tuning steps, target acceptance 0.99, non-centred parameterisation. The model with and without province effects are compared with PSIS-LOO (Pareto-smoothed importance sampling leave-one-out cross-validation).
+\item \textbf{HMM (hidden Markov model):} the forward recursion is a long \code{scan}, so we ran NUTS (No-U-Turn Sampler) through the NumPyro/JAX backend (NumPyro is a probabilistic programming library built on JAX, a numerical library for fast compiled array code with automatic differentiation) of \code{pm.sample}: 4 chains (run in parallel) $\times$ 3000 draws after 2000 tuning steps, \code{target\_accept} 0.95; 20 series took about 17 minutes in total.
+\item \textbf{BNN (Bayesian neural network):} mean-field ADVI (Automatic Differentiation Variational Inference) with 40{,}000 Adam steps (learning rate 0.01), followed by 4000 draws from the approximation \cite{advi}. The BNN (Bayesian neural network) is compared with the ITS in three ways: (1) fit on days $-14$ to $-3$ before each event and forecast the last three \emph{normal} days; (2) PSIS-LOO (Pareto-smoothed importance sampling leave-one-out cross-validation) \cite{loo} on the same training data (approximate for the BNN because its draws come from VI, variational inference); (3) impact estimates refitted on the full 14 days.
+\item \textbf{Bayes factor:} Sequential Monte Carlo (SMC) marginal likelihood of the ITS with and without the AR(1) (first-order autoregressive) term, on the E1 Pakistan \code{ping-slash24} training window, 4 chains $\times$ 2000 particles (SMC runs many weighted samples, called particles, from the simple prior towards the posterior).
+\end{itemize}
+
+All intervals in this report are 94\% highest-density intervals (HDI, the narrowest interval containing 94\% of the posterior), the ArviZ default, except for recovery times, where we report the central 94\% interval because the posterior has a point mass at $\infty$.
+
+%================ 7 =================
+\section{Results, visualisations and interpretation}\label{sec:results}
+
+\textit{Event labels used in this section:} E1 (May 2023 nationwide shutdown), E2 (8 February 2024 election-day shutdown), E3 (November 2024 protest shutdown) and E4 (August 2025 Balochistan shutdown); see Table~\ref{tab:events}.\par\smallskip
+
+\subsection{Research question 1 (RQ1): connectivity lost during each shutdown}\label{sec:rq1}
+
+Table~\ref{tab:impact} gives the impact for all 22 series and Figure~\ref{fig:forest} summarises them.
+
+\begin{table}[htbp]
+\centering
+\caption{Change of the observed signal against the Bayesian counterfactual during the reported shutdown hours (mean and 94\% HDI (highest-density interval)), lost connectivity-hours and $P(\text{drop})$. Source: \code{results/its\_impact\_recovery.csv}. Hours: length of the reported shutdown; Lost h: lost connectivity-hours; ping: \code{ping-slash24}; Google: \code{gtr} (Google Transparency Report traffic); KP: Khyber Pakhtunkhwa; E1--E4: the events of Table~\ref{tab:events}.}
+\label{tab:impact}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l l l r r l r l r@{}}
+\toprule
+Event & Entity & Signal & Hours & \% change & 94\% HDI & Lost h & 94\% HDI & $P$(drop)\\
+\midrule
+\csname @@input\endcsname tables/its_impact.tex 
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{fig07_impact_forest.png}
+\caption{Forest plot of the percentage impact (mean and 94\% HDI) for all 22 event $\times$ region $\times$ signal series. Blue: \code{ping-slash24}; orange: Google traffic.}
+\label{fig:forest}
+\end{figure}
+
+\paragraph{E1 (May 2023) is the largest and clearest shutdown.} Nationally, responsive address blocks were 9.4\% below the counterfactual for the full 76 hours (94\% HDI $-9.8$ to $-8.9$), which is 7.1 lost connectivity-hours (6.8 to 7.4). Google traffic, which is closer to actual human use, was 25.8\% below the counterfactual ($-35.6$ to $-16.0$), or 19.7 lost connectivity-hours (12.1 to 27.0). This agrees with Cloudflare's report that national traffic fell by ``nearly 30\%'' \cite{cfq2}. By region, Islamabad ($-12.8\%$), Punjab ($-9.1\%$), KP (Khyber Pakhtunkhwa, $-7.5\%$), Sindh ($-7.3\%$) and Balochistan ($-2.4\%$) all have HDIs entirely below zero (Figures~\ref{fig:cfnat} and \ref{fig:cfE1}).
+
+\paragraph{E2 (election day, 13 h).} National \code{ping-slash24} fell by 4.6\% ($-5.9$ to $-3.2$) and Google traffic by 33.8\% ($-48.3$ to $-15.4$), that is, 0.59 and 4.07 lost connectivity-hours. Punjab ($-4.7\%$) and Sindh ($-6.6\%$) show clear drops, while KP, Islamabad and Balochistan are not clearly different from zero. One caveat is that 8 February 2024 was also a public holiday, so part of the lower Google traffic could be a holiday effect that the model cannot separate from the shutdown.
+
+\paragraph{E3 (November 2024 protest).} There are small but credible drops nationally ($-1.9\%$), in Punjab ($-2.5\%$) and in KP ($-3.8\%$). Islamabad shows no measurable change ($+0.8\%$, $-6.3$ to $8.0$) because its \code{ping-slash24} series has level shifts just before and at the start of the window, which makes the counterfactual band very wide. National Google traffic was \emph{higher} than expected ($+11.4\%$, 0.7 to 22.0). This could fit a regional mobile shutdown pushing users onto fixed lines and Wi-Fi, but the BNN (Bayesian neural network) counterfactual does not reproduce it (Section~\ref{sec:bnnres}), so we do not consider this result solid.
+
+\paragraph{E4 (August 2025 Balochistan, 380 h): no measurable effect, even after checking every other IODA signal.} Balochistan \code{ping-slash24} changed by $+0.9\%$ ($-0.1$ to 2.0), national \code{ping-slash24} by $+0.2\%$ and national Google traffic by $-1.4\%$ ($-7.1$ to 4.5). These signals mostly see fixed-line infrastructure, plus national Google totals in which Balochistan is a small share. To check whether the measurement problem was just the choice of signal, we asked the IODA (Internet Outage Detection and Analysis) API for every other datasource for the Balochistan region and fitted the same ITS (interrupted time series) counterfactual (same priors, 14-day training window) to each usable one (Table~\ref{tab:e4alt}, Figure~\ref{fig:e4alt}). IODA returns no regional Google traffic (\code{gtr}, Google Transparency Report) for Balochistan, the Mozilla telemetry series is almost empty, and \code{bgp} (Border Gateway Protocol routing) is flat at 420 visible /24 prefixes (blocks of 256 IPv4 addresses) during the whole shutdown, so none of these can be modelled. Among the others, none shows the drop a mobile-data shutdown should cause: the network telescope count (\code{merit-nt}, background traffic reaching an unused address block) went \emph{up} ($+37.8\%$, HDI $-6.9$ to $81.8$, which includes zero), probe latency (\code{ping-slash24-latency}, the time ping probes take to be answered) did not change ($-0.5\%$, $-2.8$ to $1.5$), and probe loss (\code{ping-slash24-loss}, the share of ping probes that get no answer) went \emph{down} ($-55\%$), the opposite of a shutdown. The loss series has a measurement level shift on about 2 August 2025, three days before the start and inside the training window, so the model extrapolates the old high level and this ``drop'' is an artefact, not an effect. E4 therefore stays a documented measurement limitation: public IODA signals for Balochistan mostly see fixed-line networks, and this is a limit of the measurement and not evidence that the shutdown was harmless.
+
+\begin{table}[htbp]
+\centering
+\caption{E4: ITS counterfactual fitted to every usable IODA signal for Balochistan (\code{results/e4\_alternative\_signals.csv}; the first row is the main result above). Change = observed versus counterfactual over the 380 reported hours, 94\% HDI (highest-density interval). \code{merit-nt}: Merit network telescope traffic; \code{ping-slash24-loss}: share of probes with no reply; \code{ping-slash24-latency}: reply time; $P$(drop): posterior probability of a drop.}
+\label{tab:e4alt}
+\small
+\begin{tabular}{@{}l r l r >{\raggedright\arraybackslash}p{4.6cm}@{}}
+\toprule
+Signal & Hours & Change \% & $P$(drop) & Reading\\
+\midrule
+\csname @@input\endcsname tables/e4_alt.tex 
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{fig19_E4_alternative_signals.png}
+\caption{E4 (August 2025, Balochistan): observed signal and ITS (interrupted time series) counterfactual for the four usable IODA (Internet Outage Detection and Analysis) signals. The red band is the reported shutdown.}
+\label{fig:e4alt}
+\end{figure}
+
+\paragraph{Why Google traffic drops much more than ping-slash24.} \code{ping-slash24} counts IPv4 /24 blocks that answer probes, and most of these are fixed-line routers, servers and business links. Mobile users mostly sit behind carrier-grade NAT (Network Address Translation, where many users share one public IP address) and share a small number of address blocks, so switching off mobile data removes only a small part of the probed address space. Google traffic counts actual user requests, and most users in Pakistan are on mobile. That is why the same shutdown shows up as $-9.4\%$ versus $-25.8\%$ (E1) and $-4.6\%$ versus $-33.8\%$ (E2). The \code{ping-slash24} numbers should therefore be read as a lower bound on the human impact.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{fig03_counterfactual_national_E1_E2.png}
+\caption{National observed signal against the Bayesian counterfactual (median and 94\% band) for E1 and E2, \code{ping-slash24} (left) and Google traffic (right). The red band is the reported shutdown.}
+\label{fig:cfnat}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig04_counterfactual_provinces_E1.png}
+\caption{E1 (May 2023) counterfactuals for Pakistan and the five provinces/territories (\code{ping-slash24}).}
+\label{fig:cfE1}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{fig06_counterfactual_E3_E4.png}
+\caption{Counterfactuals for E3 (November 2024 protest) and E4 (August 2025 Balochistan).}
+\label{fig:cfE34}
+\end{figure}
+
+\subsection{Research question 3 (RQ3): recovery time after the reported end}\label{sec:rq3}
+
+\begin{table}[htbp]
+\centering
+\caption{Hours until the signal is back inside the 94\% ``normal'' band for six consecutive hours (posterior median and central 94\% interval). $\infty$ means that some draws do not recover within five days. ping: \code{ping-slash24}; Google: \code{gtr} (Google Transparency Report traffic); $P(\le 24\,\text{h})$: probability of recovery within 24 hours. Source: \code{results/its\_impact\_recovery.csv}.}
+\label{tab:recovery}
+\small
+\begin{tabular}{@{}l l l r l r r@{}}
+\toprule
+Event & Entity & Signal & Median (h) & 94\% interval (h) & $P(\le 24\,\text{h})$ & $P$(recovered in 5 days)\\
+\midrule
+\csname @@input\endcsname tables/its_recovery.tex 
+\bottomrule
+\end{tabular}
+\end{table}
+
+Google traffic comes back almost immediately (median 0 h for E1 and E2): once mobile data is restored, people go back online. The address-space signal recovers more slowly and differently by place. After E2, national \code{ping-slash24} needed about 13 h (10 to 15), with Punjab at 10 h and Sindh at 15 h. After E1, Punjab took 13 h (7 to 15) and Sindh 11 h (4 to 75), but the national series took a median of 78 h (14 to 99), with $P(\le 24\,\text{h})=0.41$: the signal returned to a level slightly below normal and stayed there for about three more days (Figure~\ref{fig:cfE1}). Islamabad after E1 had not fully recovered within five days in 53\% of draws. After E3, KP was not back within five days in 66\% of draws, and the national series had a median of 85 h.
+
+So recovery is not instant even when the order is lifted; for fixed-infrastructure signals it can take one to several days. This could come from staged restoration or from real changes in the probed population, and our data cannot tell these apart. Since E4 showed no measurable drop, its recovery numbers have no meaning.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig08_recovery_posteriors.png}
+\caption{Posterior distributions of recovery time after the reported end (E1, E2).}
+\label{fig:recovery}
+\end{figure}
+
+\subsection{Research question 2 (RQ2): do provinces differ?}\label{sec:rq2}
+
+\begin{table}[htbp]
+\centering
+\caption{Partially pooled province effects (expected \% change in \code{ping-slash24} for an average event) and event effects (average province), with 94\% HDI. KP: Khyber Pakhtunkhwa. Sources: \code{results/hier\_province\_effects.csv}, \code{results/hier\_event\_effects.csv}.}
+\label{tab:hier}
+\small
+\begin{tabular}{@{}l r r l r@{}}
+\toprule
+Province & Events & Mean \% & 94\% HDI & $P$(drop larger than average)\\
+\midrule
+\csname @@input\endcsname tables/hier_province.tex 
+\bottomrule
+\end{tabular}
+\hspace{0.8cm}
+\begin{tabular}{@{}l r l@{}}
+\toprule
+Event & Mean \% & 94\% HDI\\
+\midrule
+\csname @@input\endcsname tables/hier_event.tex 
+\bottomrule
+\end{tabular}
+\end{table}
+
+The posterior means of the hyper-parameters are an overall effect of $-4.0\%$, a between-province SD (standard deviation) $\sigma_p=0.028$, a between-event SD $\sigma_e=0.043$ and a residual SD $\tau=0.032$ (log-ratio units). PSIS-LOO (Pareto-smoothed importance sampling leave-one-out cross-validation) gives $\text{elpd}_\text{loo}=39.09$ (ELPD, expected log pointwise predictive density, where higher means better out-of-sample prediction) with province effects and 40.87 without them, a difference of 1.78 with a standard error of 0.74 (the model without province effects is nominally ahead, by about 2.4 standard errors, so the data give no support for province effects beyond the event effects, and adding them does not improve prediction) (ArviZ also gives a Pareto-$k$ warning, a sign that the importance-sampling approximation behind LOO, leave-one-out cross-validation, is unreliable for some points, which is not surprising with only 14 data points).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig13_hier_province_event_effects.png}
+\caption{Partially pooled province effects (average event) and event effects (average province) from the hierarchical model.}
+\label{fig:hier}
+\end{figure}
+
+Our reading of RQ2 (research question 2):
+\begin{itemize}
+\item \emph{Which shutdown it was matters more than which province.} The between-event spread is larger than the between-province spread, and E1 is clearly the largest event ($-7.1\%$, HDI $-11.0$ to $-3.0$).
+\item In this signal Balochistan shows the \emph{smallest} drop, not the largest ($-1.5\%$, HDI $-7.3$ to 4.9). The posterior probability that another province had a bigger drop than Balochistan is between 0.832 and 0.870 (0.870 for Islamabad, 0.866 for Sindh, 0.861 for Punjab, 0.832 for KP; \code{hier\_pairwise\_prob\_bigger\_drop.csv}). Islamabad ($-4.9\%$), Sindh ($-4.8\%$), Punjab ($-4.5\%$) and KP ($-4.1\%$) are very similar.
+\item We do not read this as ``Balochistan was hurt less''. In Balochistan a much smaller share of connectivity runs through the fixed address space that active probing sees, so a mobile shutdown barely moves this signal there. The same reason explains why E4 is invisible.
+\item For ``longer'' disruptions, the recovery results in Table~\ref{tab:recovery} show that Islamabad after E1 and KP after E3 stayed below normal the longest, while Balochistan recovered in 0--2 h, again because its signal barely dropped.
+\item Shrinkage behaves as expected: well-measured estimates hardly move (E1 Punjab $-9.16\%$ before pooling, $-9.13\%$ after), while uncertain ones move towards the event mean (E2 Balochistan from $+2.0\%$ to $+0.2\%$, E3 Islamabad from $+0.8\%$ to $-1.8\%$; see \code{hier\_shrinkage.csv}).
+\end{itemize}
+
+\subsection{Research question 4 (RQ4): unsupervised detection with the hidden Markov model (HMM)}\label{sec:rq4}
+
+The HMM (hidden Markov model) was fitted to 20 series: \code{ping-slash24} for every entity in each event's scope, plus national Google traffic for E1 and E2. ``Recall'' is the share of reported shutdown hours with $P(\text{disrupted})>0.5$; ``onset delay'' is the number of hours from the reported start to the first flagged hour; ``false-alarm h/week'' (FA h/week) counts flagged hours outside the reported window (from 6 h before the start to 48 h after the end); ``other episodes'' are flagged runs of at least 3 h outside that window, and the number in brackets is how many of them overlap an IODA automatic outage alert for the same entity. In Table~\ref{tab:hmm}, ``Rep.\ h'' is the number of reported shutdown hours, ``Other ep.'' the number of other episodes, ``$\delta$ mean'' the posterior mean gap between the two states in robust SDs, ``$\hat R$ max'' the largest R-hat (the convergence statistic, at most 1.01 is good), ``Conv.'' whether the fit converged, ping is \code{ping-slash24} and Google is \code{gtr} (Google Transparency Report traffic).
+
+\begin{table}[htbp]
+\centering
+\caption{HMM (hidden Markov model) detection results for 20 series (\code{results/hmm\_detection\_summary.csv}). All 20 fits converged.}
+\label{tab:hmm}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}l l l r r r r r r r l@{}}
+\toprule
+Event & Entity & Signal & Rep.\ h & Recall & Onset (h) & FA h/week & Other ep.\ (IODA) & $\delta$ mean & $\hat R$ max & Conv.\\
+\midrule
+\csname @@input\endcsname tables/hmm.tex 
+\bottomrule
+\end{tabular}
+\end{table}
+
+Over all 20 fits (all converged), the reported shutdown was flagged in 16 of 20 series, mean recall was 0.54 and the median false-alarm rate was 6.1 flagged hours per week. 61 episodes were flagged outside the reported windows, and 7 of these overlap an IODA outage alert. The four undetected series are E1 Balochistan, E2 Balochistan, E2 KP and E3 Islamabad (recall 0).
+
+\emph{Honest comparison with the earlier, partly non-converged version.} The earlier model (16 of 20 converged) had a higher mean recall (0.66 over its converged fits) but a median false-alarm rate of 33 h/week and 119 other episodes, because it let the ``disrupted'' state absorb ordinary noise and level shifts. The final model requires a drop of at least 3 robust SDs, so the posterior of $\delta$ sits near that floor in 14 of 20 series. This cuts false alarms by a factor of five and removes the non-convergence, but lowers recall for shallow drops (for example E1 Balochistan 0.66 $\to$ 0, E2 KP 0.69 $\to$ 0, E3 Punjab 0.95 $\to$ 0.35, E3 KP 0.58 $\to$ 0.46, E3 Pakistan 0.52 $\to$ 0.35), while large drops are found just as well (E1 Pakistan, Punjab and Sindh recall 0.97, 0.97 and 0.99, unchanged). The two sets of numbers are not directly comparable because the earlier summary excluded the four non-converged fits.
+
+\begin{itemize}
+\item \emph{Large shutdowns are found well without any labels.} For E1 in Pakistan, Punjab and Sindh the recall is 0.97, 0.97 and 0.99, the shutdown is detected within 1--2 hours of the reported start, and there are zero false-alarm hours in the whole five-week window. KP and Islamabad are also found (recall 0.75, onset 19 h; Islamabad now converges), and E1 Google traffic has recall 0.97 (onset 2 h). E1 Balochistan, where \code{ping-slash24} fell by only 2.4\%, is not detected.
+\item \emph{Short or shallow shutdowns are found only partly.} E2 was flagged nationally, in Punjab and in Sindh (recall 0.92, onset 1 h; Sindh now converges and has only 2.4 false-alarm h/week), and in national Google traffic (recall 1.00, onset 0 h). E2 Islamabad is only partly found (recall 0.23) and Balochistan and KP are not found. For E3 the recall is 0.35 (national and Punjab) and 0.46 (KP) with onset 20 h, and Islamabad is not detected; in these series the reported 103 hours are only a shallow dip.
+\item \emph{E4 is effectively not detected.} Recall is 0.12 and the first flag comes 332 h after the start, which is essentially chance. This matches the RQ1 result and the extra-signal check in Section~\ref{sec:rq1}.
+\item \emph{Possible unreported disruptions.} Seven flagged episodes outside the reported shutdowns coincide with IODA's own alerts (one each in E2 national, E2 Sindh, E2 Islamabad, E3 national, E3 Punjab, E1 Google traffic and E2 Google traffic). These may be real unreported disruptions; the other 54 episodes have no alert and are more likely level shifts or noise.
+\end{itemize}
+
+So the answer to RQ4 is yes for large, nationwide shutdowns, with timing that is close to perfect and very few false alarms, but the detector is blind to shallow, short, regional or mobile-only shutdowns in this signal. Flagged episodes should be treated as candidates to check, not as confirmed shutdowns.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{fig14_hmm_state_probabilities.png}
+\caption{HMM input signal (black, robust-SD units) and posterior $P(\text{disrupted})$ per hour (red), with the reported shutdown windows (blue dashed). The low smooth shading where the black line is missing (the first week, before the lagged baseline exists, and data gaps) is only the Markov chain's prior drift with no data; it is not a detection, and those hours are excluded from every metric.}
+\label{fig:hmm}
+\end{figure}
+
+\subsection{Part B: Bayesian neural network (BNN) with ADVI against the seasonal interrupted time series (ITS) model}\label{sec:bnnres}
+
+The hold-out test (forecasting three normal days that the model did not see) used 14 series (E1 and E2 \code{ping-slash24} for the six entities, plus E1 and E2 Google traffic).
+
+\begin{table}[htbp]
+\centering
+\caption{Average hold-out performance over 14 series when forecasting three normal days (\code{results/bnn\_vs\_its\_holdout\_mean.csv}). Width is in standardised units; nominal coverage is 0.94. ITS (NUTS): interrupted time series fitted with the No-U-Turn Sampler; BNN (ADVI): Bayesian neural network fitted with Automatic Differentiation Variational Inference; MAPE: mean absolute percentage error.}
+\label{tab:bnnhold}
+\small
+\begin{tabular}{@{}l r r r r@{}}
+\toprule
+Model & 94\% coverage & MAPE (\%) & Mean log predictive density & 94\% width\\
+\midrule
+\csname @@input\endcsname tables/bnn_holdout.tex 
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+\item On hold-out days the BNN is better calibrated on average (coverage 0.966 against 0.888 for the ITS) and has the higher log predictive density in 11 of 14 series. MAPE (mean absolute percentage error) measures the average size of the forecast error as a percentage of the true value.
+\item For \code{ping-slash24} this advantage mostly comes from wider and flatter forecasts. For example, for E1 Pakistan \code{ping-slash24} the hold-out coverage is 0.60 for the ITS and 1.00 for the BNN (Figure~\ref{fig:bnnhold}): the ITS follows the daily cycle but is overconfident when the next days drift away from the previous two weeks.
+\item PSIS-LOO (Pareto-smoothed importance sampling leave-one-out cross-validation) on the training data prefers the ITS in 12 of 14 series (all 12 \code{ping-slash24} series) and the BNN in the two Google-traffic series. The ELPD difference is larger than twice its standard error in all 14 comparisons. Six ITS fits have a maximum Pareto-$k$ above 0.7 (up to 1.28), so LOO (leave-one-out cross-validation) is less reliable there, but the gaps (8 to 56 units of ELPD, expected log pointwise predictive density, for the \code{ping-slash24} series) are large in comparison.
+\item Google traffic has a sharp, non-sinusoidal daily shape. Three Fourier harmonics are not flexible enough for it, and the BNN wins on both LOO and hold-out.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig16_bnn_vs_its_holdout.png}
+\caption{Three-day hold-out forecasts of normal connectivity by the ITS and the BNN, and the ADVI training curve (right).}
+\label{fig:bnnhold}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{fig17_bnn_vs_its_scores.png}
+\caption{Hold-out coverage and log predictive density, ITS against BNN, for the 14 series.}
+\label{fig:bnnscores}
+\end{figure}
+
+For the actual shutdown impacts the choice of forecaster barely matters: across the 22 series the two models agree in sign in 20 cases, all 22 HDIs overlap, and the correlation of the posterior means is 0.947 (Table~\ref{tab:bnnimpact}, Figure~\ref{fig:bnnimpact}). The one change of conclusion is E3 national Google traffic, which goes from $+11.4\%$ with the ITS to $0.0\%$ with the BNN. We therefore keep the ITS as the main model, because it is easier to interpret, fits the training data better and gives the same impacts, and we use the BNN as a robustness check.
+
+\begin{table}[htbp]
+\centering
+\caption{Selected impact estimates (\% change, mean and 94\% HDI, highest-density interval) with the ITS (interrupted time series) and the BNN (Bayesian neural network) counterfactual. ping: \code{ping-slash24}; Google: \code{gtr} (Google Transparency Report traffic). Source: \code{results/bnn\_vs\_its\_impact.csv}.}
+\label{tab:bnnimpact}
+\small
+\begin{tabular}{@{}l l l l l@{}}
+\toprule
+Event & Entity & Signal & ITS & BNN\\
+\midrule
+\csname @@input\endcsname tables/bnn_impact.tex 
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.42\textwidth]{fig18_bnn_vs_its_impact.png}
+\caption{Shutdown impact estimated with the ITS against the BNN counterfactual (22 series).}
+\label{fig:bnnimpact}
+\end{figure}
+
+\FloatBarrier
+\subsection{Bayes factor: is the first-order autoregressive (AR(1)) term needed?}\label{sec:bf}
+SMC (Sequential Monte Carlo) log marginal likelihoods for the E1 Pakistan \code{ping-slash24} training window (mean $\pm$ SD, standard deviation, over four SMC chains) are $-151.90\pm0.36$ for the AR(1) (first-order autoregressive) model and $-202.56\pm0.22$ for the model with independent errors. The log Bayes factor (BF, the ratio of the marginal likelihoods of the two models) is
+\begin{equation}
+\log \text{BF}_{\text{AR(1)},\,\text{indep}}=\log p(z\mid\text{AR(1)})-\log p(z\mid\text{indep})=50.7,
+\end{equation}
+which is overwhelming evidence for the AR(1) errors. The SD across SMC chains is small compared with this difference, so the conclusion does not depend on Monte Carlo noise. This justifies using autocorrelated errors in every counterfactual model.
+
+\subsection{Summary of the answers}\label{sec:summary}
+Overall, public data and a fairly simple Bayesian counterfactual model are enough to put numbers, with honest uncertainty, on some of Pakistan's internet shutdowns. The May 2023 shutdown removed about 9\% of responsive address space nationally and about a quarter of Google traffic for three days, and some regions took days to return to normal. Differences between events are larger than differences between provinces, large shutdowns can be found without labels, and a flexible BNN forecaster gives the same impacts as the simpler ITS. At the same time the analysis shows clearly where public measurement stops: mobile-only and regional shutdowns, such as the one in Balochistan in August 2025, are largely invisible in these signals.
+
+%================ 8 =================
+\section{Model diagnostics and convergence analysis}\label{sec:diag}
+
+\textit{Event labels used in this section:} E1 (May 2023 nationwide shutdown), E2 (8 February 2024 election-day shutdown), E3 (November 2024 protest shutdown) and E4 (August 2025 Balochistan shutdown); see Table~\ref{tab:events}.\par\smallskip
+
+Table~\ref{tab:diag} summarises the diagnostics. We used the rank-normalised $\hat R$ (R-hat, the potential scale reduction factor, which compares the chains with each other; target $\le 1.01$) and bulk and tail ESS (effective sample size, the number of independent draws the correlated chains are worth) from ArviZ \cite{rhat}, the number of divergent transitions (target 0), and posterior predictive checks (PPC, simulating data from the fitted model and comparing it with the observed data).
+
+\begin{table}[htbp]
+\centering
+\caption{Diagnostics summary for all models. Div.\ = divergent transitions (sampler warnings that signal a badly explored posterior); Max $\hat R$ = largest R-hat; Min ESS = smallest effective sample size; ITS = interrupted time series; NUTS = No-U-Turn Sampler; HMM = hidden Markov model; BNN = Bayesian neural network; ADVI = Automatic Differentiation Variational Inference; VI = variational inference; ELBO = evidence lower bound; SMC = Sequential Monte Carlo; PSIS-LOO = Pareto-smoothed importance sampling leave-one-out cross-validation; n/a = not applicable.}
+\label{tab:diag}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.1cm} >{\raggedright\arraybackslash}p{1.3cm} >{\raggedright\arraybackslash}p{2.0cm} >{\raggedright\arraybackslash}p{1.9cm} >{\raggedright\arraybackslash}p{1.4cm} >{\raggedright\arraybackslash}X@{}}
+\toprule
+Model & Fits & Max $\hat R$ & Min ESS (bulk / tail) & Div. & Other checks\\
+\midrule
+ITS (NUTS) & 22 (+4 for the E4 check) & 1.00 & 875 / 1437 & 0 & One-step 94\% predictive coverage on training hours 0.940--0.973 (mean 0.955); prior predictive (Figure~\ref{fig:priorpred}), PPC (Figure~\ref{fig:ppc}), traces (Figure~\ref{fig:trace})\\
+Hierarchical (NUTS) & 2 & 1.00 & 2162 / 1755 & 2 (1 per fit) & Trace plots (\code{fig12\_hier\_trace.png})\\
+HMM (NUTS, NumPyro) & 20 & 1.00 (all 20 fits) & 2188 / n.a.\ (bulk only) & 0 & All 20 fits converged (with 1000 draws, E2 Sindh had $\hat R$ 1.01--1.02, so 3000 draws are used for all fits); trace plots (\code{fig15\_hmm\_trace.png})\\
+BNN (ADVI) & 14 hold-out + 22 impact & n/a (VI) & n/a & n/a & Negative ELBO (evidence lower bound, the quantity ADVI optimises) flattens well before 40{,}000 iterations (Figure~\ref{fig:bnnhold}, right); approximate PSIS-LOO Pareto-$k\le0.99$\\
+SMC (Bayes factor) & 2 & -- & -- & -- & 4 chains each; SD (standard deviation) of log marginal likelihood across chains $\le 0.36$\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{ITS (interrupted time series).} All 22 fits converged cleanly: maximum $\hat R$ 1.00, minimum bulk ESS 875, minimum tail ESS 1437 and no divergences. The posterior predictive check (PPC) on the training window (Figure~\ref{fig:ppc}) shows that the seasonal mean and the AR(1) (first-order autoregressive) errors reproduce the observed series, and the one-step-ahead 94\% predictive intervals cover between 94.0\% and 97.3\% of training hours (mean 95.5\%), close to the nominal 94\%. The trace plots (Figure~\ref{fig:trace}) show well-mixed chains.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig09_its_ppc.png}
+\caption{Posterior predictive check and fitted seasonal mean on the training window (E1, Pakistan, \code{ping-slash24}).}
+\label{fig:ppc}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.7\textwidth]{fig10_its_trace.png}
+\caption{Trace plots of the ITS parameters (E1, Pakistan, \code{ping-slash24}).}
+\label{fig:trace}
+\end{figure}
+
+\paragraph{Hierarchical model.} Both versions (with and without province effects) converged with $\hat R=1.00$ and bulk ESS at least 2162; each had a single divergent transition out of 8000 draws (none in an earlier run of the same code), which we regard as harmless but report. The high \code{target\_accept} and the non-centred parameterisation were needed because the group-level SDs (standard deviations) are close to zero and there are only 14 observations.
+
+\paragraph{HMM (hidden Markov model).} All 20 fits converged ($\hat R\le1.00$ after rounding, minimum bulk ESS 2188, no divergences). This is the result of the changes described in Section~\ref{sec:priors}: an earlier version converged in only 16 of 20 fits, with $\hat R$ up to 1.74 and 16 divergences in E1 Islamabad, because one or more chains settled in a second mode (for example, in E2 Sindh two chains used the ``disrupted'' state for a small level shift with $\delta\approx1.3$ and two for rare large drops with $\delta\approx4.4$). With the ordering/minimum-gap parameterisation and Student-t emissions the modes are gone. The slowest-mixing fit is E2 Sindh: with 1000 draws its $\hat R$ was 1.01--1.02 (driven by $\sigma_1$ and $\delta$), which is why all fits now use 3000 draws. Convergence of the sampler does not make the model correct: Section~\ref{sec:rq4} shows what the stricter definition of ``disrupted'' costs in recall.
+
+\paragraph{BNN (Bayesian neural network).} ADVI (Automatic Differentiation Variational Inference) has no $\hat R$ or ESS. We checked that the negative ELBO had flattened well before the 40{,}000 iterations, and the hold-out coverage results act as an external check on the uncertainty. Mean-field ADVI, which treats all parameters as independent, is known to underestimate posterior correlations, and LOO (leave-one-out cross-validation) on VI (variational inference) draws is only approximate, which we keep in mind when reading Section~\ref{sec:bnnres}.
+
+%================ 9 =================
+\section{Limitations, challenges and future improvements}\label{sec:limits}
+
+\textit{Event labels used in this section:} E1 (May 2023 nationwide shutdown), E2 (8 February 2024 election-day shutdown), E3 (November 2024 protest shutdown) and E4 (August 2025 Balochistan shutdown); see Table~\ref{tab:events}.\par\smallskip
+
+Each limitation below is a place where one of the model assumptions (A1)--(A9) listed in Section~\ref{sec:assumptions} may not hold.
+
+\paragraph{What the signals can see.} Our signals are proxies for real usage. \code{ping-slash24} mostly sees fixed infrastructure, so for mobile-only shutdowns it is only weakly affected and our impacts are a lower bound. Google traffic is closer to ``people who could not get online'' but exists only at national level. \code{merit-nt} (Merit network telescope) and \code{bgp} (Border Gateway Protocol routing) were not useful for these events, and we had no mobile-operator or city-level data. The clearest consequence is E4: the August 2025 Balochistan shutdown could not be measured at all, not even with the additional signals we tried (network telescope, probe loss and latency, BGP, the Border Gateway Protocol; no regional Google traffic exists), and the HMM (hidden Markov model) did not find it. The same issue explains why Balochistan shows the smallest drop in the hierarchical model.
+
+\paragraph{Counterfactual assumptions.} The ITS (interrupted time series) assumes that the 14 days before a shutdown describe ``normal''. Anything else that changes behaviour at the same time is absorbed into the estimated impact, for example the election-day public holiday on 8 February 2024, and protests and curfews during E1 and E3. The model also extrapolates a linear trend, which is risky over the 16-day E4 window. The E3 national Google traffic increase ($+11.4\%$) is not solid: it disappears with the BNN (Bayesian neural network) counterfactual.
+
+\paragraph{Event timing.} Start and end hours come from news and monitoring reports. They are approximate for E3 (only the start date is known) and E4 (restoration hour), and restoration was often gradual.
+
+\paragraph{Level shifts.} Some \code{ping-slash24} series change level without any reported event, for example Islamabad in November 2024. This widens the ITS bands (E3 Islamabad) and was the main reason for the bimodal HMM fits; the final HMM avoids it by requiring a drop of at least three robust SDs (standard deviations), so level shifts are no longer mistaken for shutdowns, but a real shallow drop cannot be told from noise either.
+
+\paragraph{Model-specific limitations.} The hierarchical model has only 14 rows, with a single row for E4, and as a two-stage model it summarises each first-stage posterior by its mean and SD. The recovery definition (six consecutive hours inside the band) is our own choice, and other run lengths would change the numbers a little. The HMM has only two states and no separate level-shift state; its lagged-median baseline becomes biased right after long shutdowns; and the minimum-gap constraint ($\delta_{\min}=3$) that makes all 20 fits converge also makes it blind to shallow drops (E1 Balochistan, E2 Balochistan and KP (Khyber Pakhtunkhwa), E3 Islamabad are not detected). For the BNN, mean-field ADVI (Automatic Differentiation Variational Inference) underestimates posterior correlations.
+
+\paragraph{Challenges.} The main practical difficulty was the HMM multimodality (the first run had maximum $\hat R$ 2.07 and six non-converged series, an intermediate version still had four; the final version converges for all 20 series, see Section~\ref{sec:priors}) and the run time of the HMM forward recursion, which we solved by sampling through the NumPyro/JAX backend. A second difficulty was E4: even after fitting the ITS to every other usable IODA (Internet Outage Detection and Analysis) signal for Balochistan, none could see the August 2025 shutdown (Section~\ref{sec:rq1}).
+
+\paragraph{Future improvements.}
+\begin{itemize}
+\item Use operator-level data (Cloudflare Radar per ASN, autonomous system number, the identifier of one network operator) to see mobile networks directly.
+\item Add more Fourier terms or a Gaussian process for the daily shape of Google traffic.
+\item Fit a joint state-space model with both a shutdown regime and a level-shift regime, instead of a two-state HMM.
+\item Fit a fully joint hierarchical model on the raw series instead of the two-stage version.
+\item Add more events; Access Now lists 21 shutdowns in Pakistan in 2024 alone \cite{accessnow}.
+\end{itemize}
+
+\section*{Acknowledgements}
+\addcontentsline{toc}{section}{Acknowledgements}
+The model ideas follow examples from the PyMC (a Python library for Bayesian modelling) Example Gallery \cite{pymcgallery} (Table~\ref{tab:gallery}); all code in the project folder was written for this project, and every external resource is cited in the references. Connectivity data are from IODA (Internet Outage Detection and Analysis, Georgia Tech) \cite{ioda} and the shutdown dates from Internet Society Pulse, Cloudflare, Dawn, Amnesty International and Access Now. AI (artificial intelligence) assistance was used during the project (for help with code, debugging and writing), which the course allows; all modelling decisions, results and their interpretation were checked by the group, and every number in this report is produced by the submitted code.
+
+%================ 10 =================
+\begin{thebibliography}{99}
+\small
+\bibitem{ioda} IODA, Internet Outage Detection and Analysis, Georgia Tech. \url{https://ioda.inetintel.cc.gatech.edu/}; API: \url{https://api.ioda.inetintel.cc.gatech.edu/v2/}
+\bibitem{pulse2023} Internet Society Pulse. Internet suspended in Azad Kashmir, Federal Capital Territory, Punjab, Sindh, Pakistan, 9 May 2023. \url{https://pulse.internetsociety.org/en/shutdowns/internet-suspended-in-azad-kashmir-federal-capital-territory-punjab-sindh-pakistan-9-may-2023/}
+\bibitem{cfq2} Cloudflare. Q2 2023 Internet disruption summary. \url{https://blog.cloudflare.com/q2-2023-internet-disruption-summary/}
+\bibitem{cfpk} Cloudflare. Cloudflare's view of Internet disruptions in Pakistan. \url{https://blog.cloudflare.com/cloudflares-view-of-internet-disruptions-in-pakistan/}
+\bibitem{pulse2024} Internet Society Pulse. Internet suspended in Pakistan, 8 February 2024. \url{https://pulse.internetsociety.org/en/shutdowns/internet-suspended-in-pakistan-8-february-2024/}
+\bibitem{pulseblog2024} Internet Society Pulse blog. Pakistan elections 2024: reports of internet and mobile services disrupted. \url{https://pulse.internetsociety.org/en/blog/2024/02/pakistan-elections-2024-reports-of-internet-and-mobile-services-disrupted/}
+\bibitem{dawn1} Dawn, 23 November 2024. \url{https://www.dawn.com/news/1874297}
+\bibitem{dawn2} Dawn, 27 November 2024. \url{https://www.dawn.com/news/1875102}
+\bibitem{amnesty} Amnesty International, 27 November 2024. Urgent and transparent investigation needed into deadly crackdown on opposition protesters. \url{https://www.amnesty.org/en/latest/news/2024/11/urgent-and-transparent-investigation-needed-into-deadly-crackdown-on-opposition-protesters/}
+\bibitem{pulse2025} Internet Society Pulse. Internet suspended in Balochistan, Pakistan, 5 August 2025. \url{https://pulse.internetsociety.org/en/shutdowns/internet-suspended-in-balochistan-pakistan-5-august-2025/}
+\bibitem{dawn3} Dawn, 21 August 2025. \url{https://www.dawn.com/news/1932301/}
+\bibitem{accessnow} Access Now. \#KeepItOn reports. \url{https://www.accessnow.org/keepiton/}
+\bibitem{pymcgallery} PyMC Example Gallery. \url{https://www.pymc.io/projects/examples/en/latest/gallery.html}. Examples used: Bayesian Non-parametric Causal Inference; Forecasting Hurricane Trajectories with State Space Models; Inferring parameters of SDEs using a Euler--Maruyama scheme; Hidden Markov Models in PyMC: marginalize and recover a DiscreteMarkovChain; Bayes Factors and Marginal Likelihood; Variational Inference: Bayesian Neural Networks (\url{https://www.pymc.io/projects/examples/en/latest/variational_inference/bayesian_neural_network_advi.html}).
+\bibitem{pymc} Abril-Pla, O. et al. (2023). PyMC: a modern and comprehensive probabilistic programming framework in Python. \emph{PeerJ Computer Science} 9:e1516.
+\bibitem{arviz} Kumar, R. et al. (2019). ArviZ: a unified library for exploratory analysis of Bayesian models in Python. \emph{Journal of Open Source Software} 4(33):1143.
+\bibitem{loo} Vehtari, A., Gelman, A., Gabry, J. (2017). Practical Bayesian model evaluation using leave-one-out cross-validation and WAIC (Widely Applicable Information Criterion). \emph{Statistics and Computing} 27:1413--1432.
+\bibitem{rhat} Vehtari, A. et al. (2021). Rank-normalization, folding, and localization: an improved $\hat R$ for assessing convergence of MCMC (Markov chain Monte Carlo). \emph{Bayesian Analysis} 16(2):667--718.
+\bibitem{brodersen} Brodersen, K. H. et al. (2015). Inferring causal impact using Bayesian structural time-series models. \emph{Annals of Applied Statistics} 9(1):247--274.
+\bibitem{advi} Kucukelbir, A. et al. (2017). Automatic Differentiation Variational Inference. \emph{Journal of Machine Learning Research} 18(14):1--45.
+\bibitem{rabiner} Rabiner, L. R. (1989). A tutorial on hidden Markov models and selected applications in speech recognition. \emph{Proceedings of the IEEE (Institute of Electrical and Electronics Engineers)} 77(2):257--286.
+\end{thebibliography}
+
+\end{document}

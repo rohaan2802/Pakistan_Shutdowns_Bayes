@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Bayesian counterfactual analysis of reported internet shutdowns in Pakistan using public IODA connectivity data.">
+  <title>Pakistan Internet Shutdowns | Bayesian Analysis</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/styles.css">
+  <link rel="stylesheet" href="assets/refinements.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <a class="brand" href="#top" aria-label="Pakistan Internet Shutdowns home"><span class="brand-mark">◒</span><span>Shutdown<br>Signals</span></a>
+    <button class="menu-toggle" aria-label="Open navigation" aria-expanded="false"><span></span><span></span><span></span></button>
+    <nav class="nav-links" aria-label="Primary navigation">
+      <a href="#links">Links</a><a href="#overview">Overview</a><a href="#data">Data</a><a href="#events">Events</a><a href="#questions">Questions</a><a href="#workflow">Workflow</a><a href="#models">Models</a><a href="#results">Findings</a><a href="#diagnostics">Diagnostics</a><a href="#figures">Gallery</a><a href="#run">Reproduce</a><a href="#structure">Structure</a><a href="#verification">Verify</a><a href="#limitations">Limits</a><a href="#author">Team</a>
+    </nav>
+    <button class="theme-toggle" aria-label="Switch colour theme" title="Switch colour theme">☾</button>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="hero-copy">
+        <p class="eyebrow">Bayesian data analysis · public network evidence</p>
+        <h1>Measuring the hidden cost of internet shutdowns in Pakistan.</h1>
+        <p class="lead">A reproducible PyMC study that estimates lost connectivity, recovery time, provincial uncertainty, and label-free disruption signals across four reported events.</p>
+        <div class="badges" aria-label="Project highlights">
+          <span>Python · PyMC</span><span>4 reported events</span><span>22 ITS series</span><span>20 HMM series</span>
+        </div>
+        <div class="hero-actions"><a class="button primary" href="#results">View verified results</a><a class="button secondary" href="#run">Run the demo</a></div>
+      </div>
+      <aside class="hero-panel" aria-label="Study snapshot">
+        <p class="panel-label">Study snapshot</p>
+        <dl>
+          <div><dt>Input</dt><dd>86 raw IODA JSON responses</dd></div>
+          <div><dt>Models</dt><dd>ITS · hierarchy · HMM · BNN</dd></div>
+          <div><dt>Uncertainty</dt><dd>94% HDI / predictive bands</dd></div>
+          <div><dt>Evidence</dt><dd>22 saved result files, 24 panels</dd></div>
+        </dl>
+      </aside>
+    </section>
+
+    <section class="section link-section" id="links">
+      <p class="section-kicker">Project access</p><h2>Live links</h2>
+      <div class="table-wrap"><table><thead><tr><th>What</th><th>Link</th></tr></thead><tbody>
+        <tr><td>Repository</td><td><a href="https://github.com/rohaan2802/Pakistan_Shutdowns_Bayes" target="_blank" rel="noopener">github.com/rohaan2802/Pakistan_Shutdowns_Bayes</a></td></tr>
+        <tr><td>GitHub Pages</td><td><a href="https://rohaan2802.github.io/Pakistan_Shutdowns_Bayes/" target="_blank" rel="noopener">rohaan2802.github.io/Pakistan_Shutdowns_Bayes</a></td></tr>
+        <tr><td>Data source</td><td><a href="https://ioda.inetintel.cc.gatech.edu/" target="_blank" rel="noopener">IODA — Internet Outage Detection and Analysis</a></td></tr>
+        <tr><td>Full results</td><td><a href="https://github.com/rohaan2802/Pakistan_Shutdowns_Bayes/blob/main/RESULTS_SUMMARY.md" target="_blank" rel="noopener">RESULTS_SUMMARY.md — equations, tables, sources</a></td></tr>
+        <tr><td>Final report</td><td><a href="https://github.com/rohaan2802/Pakistan_Shutdowns_Bayes/blob/main/report/Final_Report_Internet_Shutdowns_Bayesian.pdf" target="_blank" rel="noopener">report/Final_Report_Internet_Shutdowns_Bayesian.pdf</a></td></tr>
+      </tbody></table></div>
+    </section>
+
+    <section class="section split" id="overview">
+      <div><p class="section-kicker">01 · Overview</p><h2>From reported event to quantified impact.</h2></div>
+      <div class="prose"><p>Reported internet shutdowns are often described in headlines but rarely measured with an uncertainty-aware estimate. This project constructs a no-shutdown counterfactual from historical connectivity patterns, then compares it with the observed signal during each reported event.</p><p>The result is not a claim of causality beyond the observed event window. It is a transparent measurement framework: public signals, explicit assumptions, saved posterior summaries, and reproducible analysis notebooks.</p></div>
+    </section>
+
+    <section class="section" id="data"><p class="section-kicker">02 · Data</p><h2>Public signals, preserved locally.</h2>
+      <div class="cards three">
+        <article><span class="card-number">01</span><h3>Raw IODA responses</h3><p>86 unchanged JSON files under <code>data/raw/</code> — 82 for the main analysis plus 4 extra Balochistan signals for the E4 check — allow offline re-runs.</p></article>
+        <article><span class="card-number">02</span><h3>Hourly study windows</h3><p>Series are aggregated to one hour and missing samples stay missing; nothing is imputed. Processed windows and reported event times live in <code>data/processed/</code>.</p></article>
+        <article><span class="card-number">03</span><h3>Four reported events</h3><p>May 2023, February 2024 election day, November 2024 protest, and August 2025 Balochistan — each with its own download window and scope.</p></article>
+      </div>
+
+      <h3>Signal dictionary</h3>
+      <div class="table-wrap compact"><table><thead><tr><th>Signal</th><th>What it measures</th><th>Coverage</th><th>Role in the study</th></tr></thead><tbody>
+        <tr><td><code>ping-slash24</code></td><td>/24 IPv4 blocks answering active probing</td><td>Pakistan + 5 provinces</td><td>Primary signal for every model</td></tr>
+        <tr><td><code>gtr</code></td><td>Google Transparency Report traffic</td><td>Pakistan only</td><td>Second national signal</td></tr>
+        <tr><td><code>merit-nt</code></td><td>Unsolicited traffic at a network telescope</td><td>all entities</td><td>Inspected, not modelled (noisy per province)</td></tr>
+        <tr><td><code>bgp</code></td><td>Routed prefixes announced</td><td>all entities</td><td>Inspected, not modelled (mobile shutdowns keep routes)</td></tr>
+        <tr><td><code>ping-slash24-loss</code>, <code>-latency</code>, <code>mozilla</code></td><td>Probe loss, probe latency, browser telemetry</td><td>Balochistan, Aug 2025</td><td>E4 alternative-signal check only</td></tr>
+      </tbody></table></div>
+      <div class="note"><strong>Measurement boundary:</strong> connectivity indicators are proxies. Active probing, routing, and Google traffic capture different behaviours; a zero estimate can reflect limited visibility, not proof that an event had no human impact.</div>
+    </section>
+
+    <section class="section" id="events"><p class="section-kicker">03 · Study events</p><h2>Four reported shutdowns and their windows.</h2>
+      <p class="section-intro">Start and end hours come from public reporting, not from the connectivity data. Times are UTC; the analysis itself uses Pakistan time for daily cycles.</p>
+      <div class="table-wrap"><table><thead><tr><th>Event</th><th>Reported window (UTC)</th><th>Hours</th><th>Scope analysed</th><th>What happened</th></tr></thead><tbody>
+        <tr><td>E1</td><td>2023-05-09 13:00 → 2023-05-12 17:00</td><td>76</td><td>Pakistan + all 5</td><td>Nationwide mobile shutdown after the arrest of Imran Khan</td></tr>
+        <tr><td>E2</td><td>2024-02-08 02:00 → 15:00</td><td>13</td><td>Pakistan + all 5</td><td>General-election-day mobile data and voice shutdown</td></tr>
+        <tr><td>E3</td><td>2024-11-22 19:00 → 2024-11-27 02:00</td><td>103</td><td>Pakistan, Islamabad, Punjab, KP</td><td>Shutdown during the PTI protest in Islamabad and Rawalpindi</td></tr>
+        <tr><td>E4</td><td>2025-08-05 16:00 → 2025-08-21 12:00</td><td>380</td><td>Balochistan, Pakistan</td><td>Province-wide 3G/4G suspension in Balochistan</td></tr>
+      </tbody></table></div>
+      <div class="note"><strong>Timing limits:</strong> the E3 start is set to 00:00 PKT on 23 November because reports give only a date, and the E4 restoration hour on 21 August is approximate. Restoration in practice was gradual, so recovery estimates are read as distributions rather than single times.</div>
+    </section>
+
+    <section class="section" id="questions"><p class="section-kicker">04 · Research questions</p><h2>Five questions, five scoped answers.</h2>
+      <div class="table-wrap"><table><thead><tr><th>Question</th><th>Method</th><th>Saved evidence</th></tr></thead><tbody>
+        <tr><td>RQ1 — How much connectivity was lost?</td><td>Seasonal ITS with AR(1) Student-t residuals</td><td><code>results/its_impact_recovery.csv</code></td></tr>
+        <tr><td>RQ2 — Do provinces differ?</td><td>Hierarchical partial-pooling model</td><td><code>results/hier_province_effects.csv</code></td></tr>
+        <tr><td>RQ3 — How long did recovery take?</td><td>Posterior recovery-time distribution</td><td><code>results/recovery_by_province.csv</code></td></tr>
+        <tr><td>RQ4 — Can disruptions be found without labels?</td><td>Two-state hidden Markov model</td><td><code>results/hmm_detection_summary.csv</code></td></tr>
+        <tr><td>Part B — Does a BNN change the answer?</td><td>ADVI network versus seasonal ITS</td><td><code>results/bnn_vs_its_impact.csv</code></td></tr>
+      </tbody></table></div>
+      <p class="section-intro">Each question has its own model because each one asks for a different kind of number: a percentage drop, a between-group difference, a time-to-recovery, a state probability, or a robustness check on the first answer. No single score is asked to carry all five.</p>
+    </section>
+
+    <section class="section" id="workflow"><p class="section-kicker">05 · Workflow</p><h2>Four complementary Bayesian views.</h2>
+      <div class="workflow">
+        <article><b>01</b><h3>Prepare</h3><p>Raw IODA signals are aligned to hourly windows while preserving missing values.</p></article>
+        <article><b>02</b><h3>Counterfactual</h3><p>Seasonal interrupted time series forecasts the expected no-shutdown path.</p></article>
+        <article><b>03</b><h3>Compare</h3><p>Observed values, impact, and recovery are computed across posterior draws.</p></article>
+        <article><b>04</b><h3>Cross-check</h3><p>Hierarchical pooling, HMM detection, BNN robustness, and diagnostics test the conclusions.</p></article>
+      </div>
+      <div class="table-wrap compact"><table><thead><tr><th>Component</th><th>Purpose</th><th>Maintained source</th></tr></thead><tbody>
+        <tr><td>Seasonal ITS</td><td>Counterfactual impact and recovery with AR(1) Student-t errors.</td><td><code>src/models.py</code></td></tr>
+        <tr><td>Hierarchical model</td><td>Partial pooling across provinces and events.</td><td><code>src/hier_model.py</code></td></tr>
+        <tr><td>Two-state HMM</td><td>Label-free normal/disrupted state detection.</td><td><code>src/hmm_model.py</code></td></tr>
+        <tr><td>BNN comparison</td><td>ADVI robustness comparison against seasonal ITS.</td><td><code>notebooks/py/05_BNN_ADVI_vs_ITS.py</code></td></tr>
+      </tbody></table></div>
+    </section>
+
+    <section class="section model-section" id="models"><p class="section-kicker">06 · Model guide</p><h2>Each model answers a different review question.</h2>
+      <p class="section-intro">The study does not rely on one black-box score. Its primary counterfactual estimate is cross-checked with partial pooling, label-free state detection, and a flexible neural alternative. Each maintained implementation has a defined purpose, input, output, and interpretation boundary.</p>
+      <div class="model-grid">
+        <article><span class="model-tag">PRIMARY</span><h3>Seasonal interrupted time series</h3><p><strong>Input:</strong> hourly IODA signals and a reported event window. <strong>Output:</strong> posterior no-shutdown forecasts, impact distributions, and recovery timing. Daily/weekly seasonality and AR(1) Student-t errors keep the counterfactual explicit and inspectable.</p><code>src/models.py</code></article>
+        <article><span class="model-tag">POOLING</span><h3>Hierarchical province-event model</h3><p><strong>Input:</strong> first-stage impact summaries and their uncertainty. <strong>Output:</strong> event, province, and residual variation after partial pooling. It stabilises uncertain small-area estimates, but the limited observation count requires cautious interpretation.</p><code>src/hier_model.py</code></article>
+        <article><span class="model-tag">UNSUPERVISED</span><h3>Two-state hidden Markov model</h3><p><strong>Input:</strong> robust same-hour anomaly features without shutdown labels. <strong>Output:</strong> normal/disrupted state probabilities. Its conservative three-robust-SD threshold trades recall for fewer shallow false alerts.</p><code>src/hmm_model.py</code></article>
+        <article><span class="model-tag">ROBUSTNESS</span><h3>Bayesian neural comparison</h3><p><strong>Input:</strong> the same time features used for counterfactual comparison. <strong>Output:</strong> held-out coverage, predictive scores, and inferred impact agreement. It is a robustness lens—not a replacement for the interpretable ITS model.</p><code>notebooks/py/05_BNN_ADVI_vs_ITS.py</code></article>
+      </div>
+    </section>
+
+    <section class="section result-section" id="results"><p class="section-kicker">07 · Verified results</p><h2>What the saved analysis found.</h2>
+      <div class="metrics">
+        <article><strong>−9.4%</strong><span>E1 national ping change versus counterfactual</span></article>
+        <article><strong>−25.8%</strong><span>E1 national Google traffic change versus counterfactual</span></article>
+        <article><strong>50.7</strong><span>log Bayes factor favouring AR(1) errors</span></article>
+        <article><strong>0.947</strong><span>correlation of ITS and BNN impact means</span></article>
+      </div>
+
+      <h3>Event by event</h3>
+      <div class="table-wrap"><table><thead><tr><th>Event</th><th>National <code>ping-slash24</code> change (94% HDI)</th><th>National <code>gtr</code> change</th><th>Reading</th></tr></thead><tbody>
+        <tr><td>E1 · May 2023</td><td>−9.4% (−9.8 to −8.9)</td><td>−25.8% (−35.6 to −16.0)</td><td>Largest, clearest shutdown; every region below zero</td></tr>
+        <tr><td>E2 · Feb 2024</td><td>−4.6% (−5.9 to −3.2)</td><td>−33.8% (−48.3 to −15.4)</td><td>Clear national drop; part of the traffic fall may be the public holiday</td></tr>
+        <tr><td>E3 · Nov 2024</td><td>−1.9% (−2.5 to −1.3)</td><td>+11.4% (0.7 to 22.0)</td><td>Small national drop; Islamabad shows no measurable change</td></tr>
+        <tr><td>E4 · Aug 2025</td><td>+0.2% (−1.4 to 1.9)</td><td>−1.4% (−7.1 to 4.5)</td><td>No measurable effect: a mobile-only, province-only shutdown is invisible to these signals</td></tr>
+      </tbody></table></div>
+
+      <div class="results-grid">
+        <article><h3>Impact and recovery</h3><p>For the May 2023 event, national responsive address blocks were estimated 9.4% below counterfactual across 76 hours; Google traffic was 25.8% below expected. The national ping series took a median 78 hours (14 to 99) to return inside the 94% normal band, while after the 13-hour election shutdown it took about 13 hours (10 to 15).</p></article>
+        <article><h3>Province effects</h3><p>Event-level differences were stronger than evidence for systematic province differences. Between-province SD (0.028) is smaller than between-event SD (0.043), and PSIS-LOO slightly prefers the model without province effects. The hierarchical comparison has only 14 observations and reports a Pareto-k warning, so it is interpreted cautiously.</p></article>
+        <article><h3>Unsupervised detection</h3><p>The HMM was not given shutdown dates. It converged for all 20 saved series and flagged the reported window in 16 of 20, with mean recall 0.54 and a median 6.1 false-alarm hours per week. Seven of the 61 episodes outside the reported windows overlap an IODA outage alert.</p></article>
+        <article><h3>Model robustness</h3><p>ITS and BNN impact estimates overlap in all 22 saved comparisons. The BNN has better hold-out coverage (0.966 versus 0.888) but the ITS wins PSIS-LOO in 12 of 14 series. It is a robustness check, not a replacement for the more interpretable ITS model.</p></article>
+      </div>
+    </section>
+
+    <section class="section" id="diagnostics"><p class="section-kicker">08 · Diagnostics</p><h2>Convergence was checked, not assumed.</h2>
+      <p class="section-intro">Every fitted model has saved sampling diagnostics under <code>results/</code>. These are the committed summaries behind the headline numbers, so a reader can check the fits without re-running PyMC.</p>
+      <div class="table-wrap"><table><thead><tr><th>Model</th><th>Fits</th><th>Max R-hat</th><th>Min bulk ESS</th><th>Divergences</th><th>Other checks</th></tr></thead><tbody>
+        <tr><td>ITS (NUTS)</td><td>22 + 4 E4-check</td><td>1.00</td><td>875</td><td>0</td><td>One-step 94% coverage 0.940–0.973 (mean 0.955); PPC and prior predictive panels</td></tr>
+        <tr><td>Hierarchical (NUTS)</td><td>2</td><td>1.00</td><td>2162</td><td>2 (of 8000 draws)</td><td>Hyper-parameter trace; PSIS-LOO with Pareto-k warning</td></tr>
+        <tr><td>HMM (NUTS, NumPyro)</td><td>20</td><td>1.00</td><td>2188</td><td>0</td><td>All 20 fits converged with the final model</td></tr>
+        <tr><td>BNN (ADVI)</td><td>14 hold-out + 22 impact</td><td>n/a</td><td>n/a</td><td>n/a</td><td>ELBO flattens before 40,000 steps; approximate PSIS-LOO Pareto-k ≤ 0.99</td></tr>
+        <tr><td>SMC (Bayes factor)</td><td>2</td><td>—</td><td>—</td><td>—</td><td>4 chains each; log-marginal SD ≤ 0.36</td></tr>
+      </tbody></table></div>
+      <div class="note"><strong>Honest history:</strong> the first HMM run had a maximum R-hat of 2.07 with 6 non-converged series. The root cause was multimodality from level shifts and drops of different depth, so the final model adds ordering with a minimum separation (δ = 3 + Gamma) instead of seed tuning.</div>
+    </section>
+
+    <section class="section figure-section" id="figures"><p class="section-kicker">09 · Evidence gallery</p><h2>Saved results, diagnostics, methods, and workflow.</h2><p class="section-intro">Search or filter the 24 evidence panels. Each card shows the full panel, and selecting one opens a readable full-size view.</p>
+      <div class="gallery-controls"><label><span class="sr-only">Search figures</span><input id="figure-search" type="search" placeholder="Search captions, models, or results"></label><div id="filters" class="filters" aria-label="Figure categories"></div></div>
+      <div id="gallery" class="gallery" aria-live="polite"></div>
+    </section>
+
+    <section class="section split run-section" id="run"><div><p class="section-kicker">10 · Reproduce</p><h2>Run it anywhere with one command.</h2><p><code>run.py</code> checks the machine before it changes anything: it finds an existing Python, reuses an existing <code>.venv</code>, reads <code>requirements.txt</code>, installs only the packages that are missing or at the wrong version, configures the C++ backend and matplotlib/Jupyter, then opens the demo menu. Nothing is reinstalled when the machine is already set up.</p><div class="run-actions"><a class="button primary" href="https://raw.githubusercontent.com/rohaan2802/Pakistan_Shutdowns_Bayes/main/run.py" download>Download auto-setup runner</a><a class="button ghost" href="#verification">Verify saved evidence</a></div><p class="run-note">Windows users can keep using <code>run.bat</code>; it calls the same check-then-install setup.</p></div>
+      <div class="code-wrap"><div class="code-bar"><span>Any OS · check, install, configure, run</span><button class="copy-button" data-copy="python run.py">Copy</button></div><pre><code>python run.py             # setup (only what is missing) + demo menu
+python run.py --setup     # install/configure only, no menu
+python run.py --demo      # one live ITS fit (~40 s)
+python run.py --verify    # saved-result consistency checks
+python run.py --serve     # serve this site on 127.0.0.1:8766
+
+# Windows menu
+run.bat 1                 # open saved figures + report
+run.bat 2                 # live single ITS fit
+run.bat 3                 # Jupyter safe working copy</code></pre></div>
+    </section>
+
+    <section class="section" id="structure"><p class="section-kicker">11 · Repository map</p><h2>Where every number comes from.</h2>
+      <p class="section-intro">Source, data, results, and delivery material are kept apart on purpose: notebooks write the saved summaries, the site and report read them.</p>
+      <div class="code-wrap"><div class="code-bar"><span>Project layout</span><button class="copy-button" data-copy="Pakistan_Shutdowns_Bayes/">Copy</button></div><pre class="tree">Pakistan_Shutdowns_Bayes/
+├── data/            raw IODA JSON (86 files) + processed hourly windows
+├── docs/            this site, figure previews, delivery material
+├── figures/         notebook figures
+├── notebooks/py/    01 data · 02 ITS · 03 hierarchical · 04 HMM · 05 BNN
+├── report/          LaTeX source, tables, final PDF
+├── results/         22 committed CSV/JSON summaries
+├── slides/          20-minute presentation + contact sheet
+├── src/             data prep, ITS/BNN models, hierarchy, HMM, plots
+├── tests/           saved-result consistency checks
+├── tools/           figure gallery builder
+├── run.bat          Windows demo menu
+└── README.md · RESULTS_SUMMARY.md · requirements.txt</pre></div>
+
+      <h3>Notebook map</h3>
+      <div class="table-wrap compact"><table><thead><tr><th>Notebook</th><th>Produces</th><th>Approx. runtime</th></tr></thead><tbody>
+        <tr><td><code>01_data_and_preprocessing.py</code></td><td>Hourly series, event windows, data inventory</td><td>under 1 min</td></tr>
+        <tr><td><code>02_ITS_counterfactual_RQ1_RQ3.py</code></td><td>22 counterfactual fits, impact and recovery, E4 check</td><td>≈ 2.4 min</td></tr>
+        <tr><td><code>03_hierarchical_provinces_RQ2.py</code></td><td>Province and event effects, shrinkage, PSIS-LOO</td><td>≈ 2.5 min</td></tr>
+        <tr><td><code>04_HMM_detection_RQ4.py</code></td><td>20 label-free detection fits and episode tables</td><td>≈ 17.5 min</td></tr>
+        <tr><td><code>05_BNN_ADVI_vs_ITS.py</code></td><td>Hold-out, PSIS-LOO, and impact comparisons</td><td>≈ 15 min</td></tr>
+      </tbody></table></div>
+
+      <h3>Deliverables</h3>
+      <div class="cards three">
+        <article><span class="card-number">PDF</span><h3>Final report</h3><p>Equations, diagnostics, result tables, and sources: <code>report/Final_Report_Internet_Shutdowns_Bayesian.pdf</code>.</p></article>
+        <article><span class="card-number">PPTX</span><h3>Final presentation</h3><p>The 20-minute defence deck and its contact sheet live in <code>slides/</code>.</p></article>
+        <article><span class="card-number">MD</span><h3>Results summary</h3><p>Every table, interval, and caveat behind this page: <code>RESULTS_SUMMARY.md</code>.</p></article>
+      </div>
+    </section>
+
+    <section class="section verification-section" id="verification"><p class="section-kicker">12 · Verification</p><h2>Evidence is checked before it is presented.</h2>
+      <p class="section-intro">The fast verification suite reads committed evidence rather than reproducing a costly sampling run. It checks that event coverage, diagnostics, and cross-model summaries reconcile with the saved outputs used throughout the report, README, and website.</p>
+      <div class="verify-grid">
+        <article><strong>4 / 4</strong><span>reported events represented in the saved evidence</span></article>
+        <article><strong>22</strong><span>ITS series reconciled by the result checks</span></article>
+        <article><strong>20</strong><span>HMM series with committed convergence evidence</span></article>
+        <article><strong>0</strong><span>saved sampling divergences in the ITS and HMM summaries</span></article>
+      </div>
+      <div class="verification-callout"><div><h3>Fast evidence check</h3><p>Run the focused test suite to verify study coverage, convergence summary values, BNN agreement, and Bayes-factor evidence without changing submitted result files.</p></div><div class="code-chip"><code>python -m unittest tests.test_saved_results</code></div></div>
+    </section>
+
+    <section class="section limitations" id="limitations"><p class="section-kicker">13 · Limitations</p><h2>Important reading boundaries.</h2><ul><li>Observed changes can include other concurrent events, public holidays, protests, and network behaviour shifts.</li><li>IODA signals are proxies for connectivity, not direct counts of affected people.</li><li>Province-level signals may miss mobile-only disruptions; E4’s near-zero estimate demonstrates this visibility limit.</li><li>The counterfactual assumes the 14 days before an event describe “normal”, and the ITS extrapolates a linear trend over long windows such as E4’s 16 days.</li><li>Posterior summaries can vary slightly across machines because sampling is stochastic, even with fixed seeds.</li><li>The hierarchical model has only 14 province-event rows, and the HMM is intentionally conservative and will miss shallow disruptions by design.</li><li>ADVI is approximate, so PSIS-LOO on variational draws is read cautiously.</li></ul></section>
+
+    <section class="section author" id="author"><p class="section-kicker">14 · Author</p><h2>Project team</h2><p>This Bayesian Data Analysis project was prepared by Mohammad Rohaan (22I-2327), Saifullah Imran (22I-1310), and Ayan Shahid (22K-5082) at FAST-NUCES. The maintained repository includes the analysis source, project report, presentation, datasets, results, and selected delivery material.</p></section>
+  </main>
+  <button class="back-top" aria-label="Back to top" title="Back to top">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V6"/><path d="M6.5 11.5 12 6l5.5 5.5"/></svg>
+  </button>
+  <dialog class="lightbox" aria-label="Figure viewer"><button class="lightbox-close" aria-label="Close viewer">×</button><button class="lightbox-prev" aria-label="Previous figure">‹</button><figure><img alt=""><figcaption></figcaption></figure><button class="lightbox-next" aria-label="Next figure">›</button></dialog>
+  <footer>Pakistan Internet Shutdowns · Bayesian Counterfactual Analysis</footer>
+  <script src="assets/main.js?v=8"></script>
+</body>
+</html>

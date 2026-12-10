@@ -1,0 +1,28 @@
+{
+  "holdout_mean": [
+    {
+      "model": "bnn",
+      "coverage94": 0.9662698412698413,
+      "mape_pct": 2.9574442844329907,
+      "mean_lpd": -1.3168399524948526,
+      "width94": 3.7576857957571805,
+      "seconds": 10.357142857142858
+    },
+    {
+      "model": "its",
+      "coverage94": 0.8878968253968254,
+      "mape_pct": 3.608494115016304,
+      "mean_lpd": -1.5032525981163347,
+      "width94": 3.1197031730285025,
+      "seconds": 5.185714285714285
+    }
+  ],
+  "loo_prefers_ITS": 12,
+  "loo_n": 14,
+  "loo_diff_gt_2dse": 14,
+  "bnn_lpd_better_n": 11,
+  "impact_same_sign": 20,
+  "impact_hdi_overlap": 22,
+  "impact_corr": 0.947134043844634,
+  "log_BF_AR_vs_independent": 50.662313231597125
+}

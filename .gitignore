@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+*.pyc
+demo_run/
+full_run/
+jupyter_demo/
+.pytest_cache/
+*.log

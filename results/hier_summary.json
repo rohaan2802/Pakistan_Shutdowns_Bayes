@@ -1,0 +1,20 @@
+{
+  "diagnostics": {
+    "with_province": {
+      "rhat_max": 1.0,
+      "ess_bulk_min": 2354.0,
+      "ess_tail_min": 1755.0,
+      "divergences": 1
+    },
+    "no_province": {
+      "rhat_max": 1.0,
+      "ess_bulk_min": 2162.0,
+      "ess_tail_min": 2454.0,
+      "divergences": 1
+    }
+  },
+  "sigma_p_mean": 0.028067931974275984,
+  "sigma_e_mean": 0.042424334868832375,
+  "tau_mean": 0.032456817312365445,
+  "mu_pct_mean": -3.9654276240978144
+}

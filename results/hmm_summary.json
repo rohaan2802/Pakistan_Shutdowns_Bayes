@@ -1,0 +1,13 @@
+{
+  "n_series": 20,
+  "n_converged": 20,
+  "not_converged": [],
+  "events_detected_converged": 16,
+  "mean_recall_hours_converged": 0.5410564639754727,
+  "median_false_alarm_h_per_week_converged": 6.079729103814328,
+  "events_detected_all": 16,
+  "max_rhat": 1.0,
+  "total_divergences": 0,
+  "other_episodes_total": 61,
+  "other_episodes_with_ioda_alert": 7
+}

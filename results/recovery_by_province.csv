@@ -1,0 +1,15 @@
+event,entity,signal,rec_median_h,rec_lo_h,rec_hi_h,p_rec_24h
+E1,Punjab,ping-slash24,13.0,7.0,15.0,0.99475
+E1,Sindh,ping-slash24,11.0,4.0,75.0,0.83725
+E1,Balochistan,ping-slash24,2.0,2.0,2.0,1.0
+E1,KP,ping-slash24,3.0,2.0,55.0,0.70825
+E1,Islamabad,ping-slash24,inf,98.0,,0.0
+E2,Punjab,ping-slash24,10.0,10.0,22.0,0.99625
+E2,Sindh,ping-slash24,15.0,13.0,15.0,0.99925
+E2,Balochistan,ping-slash24,0.0,0.0,0.0,1.0
+E2,KP,ping-slash24,4.0,0.0,24.0,0.9835
+E2,Islamabad,ping-slash24,13.0,2.0,18.0,0.99975
+E3,Islamabad,ping-slash24,1.0,0.0,1.0,1.0
+E3,Punjab,ping-slash24,38.0,11.0,,0.216
+E3,KP,ping-slash24,inf,82.0,,0.0005
+E4,Balochistan,ping-slash24,0.0,0.0,9.0,1.0

@@ -1,0 +1,8 @@
+{
+  "n_series": 22,
+  "max_rhat": 1.0,
+  "min_ess_bulk": 875.0,
+  "min_ess_tail": 1437.0,
+  "total_divergences": 0,
+  "train_cov94_mean": 0.9547236415945807
+}
