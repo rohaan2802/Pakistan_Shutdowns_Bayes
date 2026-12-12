@@ -49,7 +49,51 @@ dialog.addEventListener('click',(event)=>{if(event.target===dialog)dialog.close(
 document.addEventListener('keydown',(event)=>{if(!dialog.open)return;if(event.key==='Escape')dialog.close();if(event.key==='ArrowLeft')next(-1);if(event.key==='ArrowRight')next(1);});
 
 const themeButton=document.querySelector('.theme-toggle');const savedTheme=localStorage.getItem('shutdown-theme');if(savedTheme==='dark')document.documentElement.dataset.theme='dark';function syncTheme(){const dark=document.documentElement.dataset.theme==='dark';themeButton.textContent=dark?'☀':'☾';themeButton.setAttribute('aria-label',dark?'Switch to light theme':'Switch to dark theme');}syncTheme();themeButton.addEventListener('click',()=>{document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark';localStorage.setItem('shutdown-theme',document.documentElement.dataset.theme);syncTheme();});
-const menu=document.querySelector('.menu-toggle'),nav=document.querySelector('.nav-links');menu.addEventListener('click',()=>{const open=nav.classList.toggle('open');menu.setAttribute('aria-expanded',open);menu.setAttribute('aria-label',open?'Close navigation':'Open navigation');});nav.addEventListener('click',()=>nav.classList.remove('open'));
+const menu = document.querySelector('.menu-toggle');
+const nav = document.querySelector('#primary-navigation');
+const navScrollbar = document.querySelector('.nav-scrollbar');
+const compactNav = window.matchMedia('(max-width: 1240px)');
+const touchNav = window.matchMedia('(max-width: 1240px) and (pointer: coarse)');
+
+function syncNavScrollbar() {
+  const scrollRange = nav.scrollHeight - nav.clientHeight;
+  const trackHeight = nav.clientHeight - 12;
+  navScrollbar.hidden = !touchNav.matches || scrollRange <= 0 || trackHeight <= 0;
+  if (navScrollbar.hidden) return;
+
+  const thumbHeight = Math.max(12, trackHeight * nav.clientHeight / nav.scrollHeight);
+  const progress = Math.min(1, Math.max(0, nav.scrollTop / scrollRange));
+  navScrollbar.style.setProperty('--scroll-track-height', `${trackHeight}px`);
+  navScrollbar.style.setProperty('--scroll-thumb-height', `${thumbHeight}px`);
+  navScrollbar.style.setProperty('--scroll-thumb-offset', `${progress * (trackHeight - thumbHeight)}px`);
+}
+
+function setMenuOpen(open) {
+  nav.classList.toggle('open', open);
+  menu.setAttribute('aria-expanded', String(open));
+  menu.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
+  syncNavScrollbar();
+}
+
+menu.addEventListener('click', () => setMenuOpen(!nav.classList.contains('open')));
+nav.addEventListener('scroll', syncNavScrollbar, { passive: true });
+window.addEventListener('resize', syncNavScrollbar);
+touchNav.addEventListener('change', syncNavScrollbar);
+nav.addEventListener('click', (event) => {
+  if (event.target.closest('a')) setMenuOpen(false);
+});
+document.addEventListener('click', (event) => {
+  if (nav.classList.contains('open') && !nav.contains(event.target) && !menu.contains(event.target)) {
+    setMenuOpen(false);
+  }
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && nav.classList.contains('open')) {
+    setMenuOpen(false);
+    menu.focus();
+  }
+});
+compactNav.addEventListener('change', () => setMenuOpen(false));
 const backTop=document.querySelector('.back-top');window.addEventListener('scroll',()=>backTop.classList.toggle('visible',window.scrollY>650),{passive:true});backTop.addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
 const sections=[...document.querySelectorAll('main section[id]')],links=[...document.querySelectorAll('.nav-links a')];
 /* pick the section that crosses a line one third down the screen. A scroll
@@ -57,10 +101,11 @@ const sections=[...document.querySelectorAll('main section[id]')],links=[...docu
    intersection observer can miss a short section such as the limits list. */
 function syncActiveLink(){
   const line=window.scrollY+window.innerHeight*0.34;
-  let id=sections[0].id;
-  sections.forEach((section)=>{ if(section.getBoundingClientRect().top+window.scrollY<=line) id=section.id; });
-  if(window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-2) id=sections[sections.length-1].id;
-  links.forEach((link)=>link.classList.toggle('active',link.getAttribute('href')===`#${id}`));
+  let current = sections[0];
+  sections.forEach((section)=>{ if(section.getBoundingClientRect().top+window.scrollY<=line) current=section; });
+  if(window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-2) current=sections[sections.length-1];
+  const target = `#${current.dataset.navGroup || current.id}`;
+  links.forEach((link)=>link.classList.toggle('active',link.getAttribute('href')===target));
 }
 window.addEventListener('scroll',syncActiveLink,{passive:true});
 window.addEventListener('resize',syncActiveLink);

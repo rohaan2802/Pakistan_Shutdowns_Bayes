@@ -7,16 +7,17 @@
   <title>Pakistan Internet Shutdowns | Bayesian Analysis</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/styles.css">
-  <link rel="stylesheet" href="assets/refinements.css">
+  <link rel="stylesheet" href="assets/refinements.css?v=8">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
     <a class="brand" href="#top" aria-label="Pakistan Internet Shutdowns home"><span class="brand-mark">◒</span><span>Shutdown<br>Signals</span></a>
-    <button class="menu-toggle" aria-label="Open navigation" aria-expanded="false"><span></span><span></span><span></span></button>
-    <nav class="nav-links" aria-label="Primary navigation">
-      <a href="#links">Links</a><a href="#overview">Overview</a><a href="#data">Data</a><a href="#events">Events</a><a href="#questions">Questions</a><a href="#workflow">Workflow</a><a href="#models">Models</a><a href="#results">Findings</a><a href="#diagnostics">Diagnostics</a><a href="#figures">Gallery</a><a href="#run">Reproduce</a><a href="#structure">Structure</a><a href="#verification">Verify</a><a href="#limitations">Limits</a><a href="#author">Team</a>
+    <button class="menu-toggle" aria-label="Open navigation" aria-expanded="false" aria-controls="primary-navigation"><span></span><span></span><span></span></button>
+    <nav id="primary-navigation" class="nav-links" aria-label="Primary navigation">
+      <a href="#links">Links</a><a href="#overview">Overview</a><a href="#data">Data</a><a href="#events">Events</a><a href="#questions">Questions</a><a href="#workflow">Workflow</a><a href="#models">Models</a><a href="#results">Findings</a><a href="#diagnostics">Diagnostics</a><a href="#figures">Gallery</a><a href="#run">Reproduce</a><a href="#limitations">Limits</a><a href="#author">Team</a>
     </nav>
+    <span class="nav-scrollbar" aria-hidden="true" hidden></span>
     <button class="theme-toggle" aria-label="Switch colour theme" title="Switch colour theme">☾</button>
   </header>
 
@@ -164,7 +165,7 @@
       <div id="gallery" class="gallery" aria-live="polite"></div>
     </section>
 
-    <section class="section split run-section" id="run"><div><p class="section-kicker">10 · Reproduce</p><h2>Run it anywhere with one command.</h2><p><code>run.py</code> checks the machine before it changes anything: it finds an existing Python, reuses an existing <code>.venv</code>, reads <code>requirements.txt</code>, installs only the packages that are missing or at the wrong version, configures the C++ backend and matplotlib/Jupyter, then opens the demo menu. Nothing is reinstalled when the machine is already set up.</p><div class="run-actions"><a class="button primary" href="https://raw.githubusercontent.com/rohaan2802/Pakistan_Shutdowns_Bayes/main/run.py" download>Download auto-setup runner</a><a class="button ghost" href="#verification">Verify saved evidence</a></div><p class="run-note">Windows users can keep using <code>run.bat</code>; it calls the same check-then-install setup.</p></div>
+    <section class="section split run-section" id="run"><div><p class="section-kicker">10 · Reproduce</p><h2>Run it anywhere with one command.</h2><p><code>run.py</code> checks the machine before it changes anything: it finds an existing Python, reuses an existing <code>.venv</code>, reads <code>requirements.txt</code>, installs only the packages that are missing or at the wrong version, configures the C++ backend and matplotlib/Jupyter, then opens the demo menu. Nothing is reinstalled when the machine is already set up.</p><div class="run-actions"><a class="button primary" href="https://raw.githubusercontent.com/rohaan2802/Pakistan_Shutdowns_Bayes/main/run.py" download>Download auto-setup runner</a><a class="button ghost" href="#structure">Repository map</a><a class="button ghost" href="#verification">Verify saved evidence</a></div><p class="run-note">Windows users can keep using <code>run.bat</code>; it calls the same check-then-install setup.</p></div>
       <div class="code-wrap"><div class="code-bar"><span>Any OS · check, install, configure, run</span><button class="copy-button" data-copy="python run.py">Copy</button></div><pre><code>python run.py             # setup (only what is missing) + demo menu
 python run.py --setup     # install/configure only, no menu
 python run.py --demo      # one live ITS fit (~40 s)
@@ -177,7 +178,7 @@ run.bat 2                 # live single ITS fit
 run.bat 3                 # Jupyter safe working copy</code></pre></div>
     </section>
 
-    <section class="section" id="structure"><p class="section-kicker">11 · Repository map</p><h2>Where every number comes from.</h2>
+    <section class="section" id="structure" data-nav-group="run"><p class="section-kicker">11 · Repository map</p><h2>Where every number comes from.</h2>
       <p class="section-intro">Source, data, results, and delivery material are kept apart on purpose: notebooks write the saved summaries, the site and report read them.</p>
       <div class="code-wrap"><div class="code-bar"><span>Project layout</span><button class="copy-button" data-copy="Pakistan_Shutdowns_Bayes/">Copy</button></div><pre class="tree">Pakistan_Shutdowns_Bayes/
 ├── data/            raw IODA JSON (86 files) + processed hourly windows
@@ -210,7 +211,7 @@ run.bat 3                 # Jupyter safe working copy</code></pre></div>
       </div>
     </section>
 
-    <section class="section verification-section" id="verification"><p class="section-kicker">12 · Verification</p><h2>Evidence is checked before it is presented.</h2>
+    <section class="section verification-section" id="verification" data-nav-group="run"><p class="section-kicker">12 · Verification</p><h2>Evidence is checked before it is presented.</h2>
       <p class="section-intro">The fast verification suite reads committed evidence rather than reproducing a costly sampling run. It checks that event coverage, diagnostics, and cross-model summaries reconcile with the saved outputs used throughout the report, README, and website.</p>
       <div class="verify-grid">
         <article><strong>4 / 4</strong><span>reported events represented in the saved evidence</span></article>
@@ -230,6 +231,6 @@ run.bat 3                 # Jupyter safe working copy</code></pre></div>
   </button>
   <dialog class="lightbox" aria-label="Figure viewer"><button class="lightbox-close" aria-label="Close viewer">×</button><button class="lightbox-prev" aria-label="Previous figure">‹</button><figure><img alt=""><figcaption></figcaption></figure><button class="lightbox-next" aria-label="Next figure">›</button></dialog>
   <footer>Pakistan Internet Shutdowns · Bayesian Counterfactual Analysis</footer>
-  <script src="assets/main.js?v=8"></script>
+  <script src="assets/main.js?v=11"></script>
 </body>
 </html>

@@ -4,8 +4,11 @@
 
 /* ---------- navigation: bigger labels and a real gap, height untouched ---------- */
 /* the header uses the full width so the link row has room to breathe */
-.site-header { padding: 0 max(1vw, 12px); gap: 10px; }
-.nav-links { gap: 10px; }
+:root { --header-height: 80px; }
+html { scroll-padding-top: var(--header-height); }
+.site-header { height: var(--header-height); padding: 0 max(1vw, 12px); gap: 10px; }
+.brand, .theme-toggle { flex-shrink: 0; }
+.nav-links { gap: clamp(18px, 1.5vw + 2px, 28px); margin-right: clamp(4px, .5vw, 10px); }
 .nav-links a { position: relative; padding-block: 5px; font-size: 19px; font-weight: 800; letter-spacing: -.045em; }
 
 /* the current section gets an underline, so a selection is easy to see */
@@ -22,22 +25,18 @@
 }
 
 @media (min-width: 1600px) {
-  .nav-links { gap: 18px; }
   .nav-links a { font-size: 20px; letter-spacing: -.04em; }
 }
 
 @media (min-width: 1750px) {
-  .nav-links { gap: 20px; }
   .nav-links a { font-size: 21px; letter-spacing: -.035em; }
 }
 
 @media (max-width: 1399px) {
-  .nav-links { gap: 11px; }
   .nav-links a { font-size: 18px; letter-spacing: -.05em; }
 }
 
-@media (max-width: 1300px) {
-  .nav-links { gap: 8px; }
+@media (max-width: 1340px) {
   .nav-links a { font-size: 17px; letter-spacing: -.05em; }
 }
 
@@ -337,29 +336,89 @@ th, td { white-space: nowrap; }
 
 /* ---------- responsive ---------- */
 @media (max-width: 1240px) {
-  .menu-toggle { display: block; margin-left: auto; }
+  .menu-toggle {
+    display: grid;
+    flex: 0 0 44px;
+    place-content: center;
+    gap: 4px;
+    height: 44px;
+    margin-left: auto;
+    padding: 0;
+  }
+  .menu-toggle span { margin: 0; }
   .nav-links {
     display: none;
-    position: fixed;
-    top: 80px;
-    right: 0;
-    left: 0;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 15px;
-    padding: 22px 28px 27px;
+    position: absolute;
+    inset: 100% 0 auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 6px 16px;
+    margin: 0;
+    padding: 12px 20px max(14px, env(safe-area-inset-bottom));
     background: var(--nav);
     border-bottom: 1px solid #294c71;
-    height: calc(100vh - 80px);
-    height: calc(100dvh - 80px);
-    max-height: none;
+    max-height: calc(100vh - var(--header-height));
+    max-height: calc(100dvh - var(--header-height));
     overflow-y: auto;
     overscroll-behavior: contain;
   }
-  .nav-links.open { display: flex; }
-  .nav-links a { font-size: 22px; letter-spacing: normal; }
+  .nav-links.open { display: grid; }
+  .nav-links a {
+    display: grid;
+    align-items: center;
+    min-height: 44px;
+    padding: 6px 8px;
+    font-size: 16px;
+    letter-spacing: normal;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .nav-links a.active {
+    text-decoration: underline solid var(--gold) 3px;
+    text-underline-offset: .25em;
+  }
+  .nav-links a.active::after { content: none; }
   .brand { font-size: 15px; }
   .brand-mark { font-size: 32px; }
+}
+
+@media (max-width: 760px), (max-width: 1240px) and (pointer: coarse) {
+  .nav-links {
+    top: var(--header-height);
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    height: calc(100vh - var(--header-height));
+    height: calc(100dvh - var(--header-height));
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #91bcff var(--nav);
+    scrollbar-gutter: stable;
+  }
+}
+
+/* Touch browsers may hide native scrollbars until the user swipes. */
+@media (max-width: 1240px) and (pointer: coarse) {
+  .nav-links { padding-right: 24px; scrollbar-width: none; }
+  .nav-links::-webkit-scrollbar { display: none; }
+  .nav-scrollbar {
+    position: absolute;
+    top: calc(var(--header-height) + 6px);
+    right: 6px;
+    width: 5px;
+    height: var(--scroll-track-height);
+    border-radius: 5px;
+    background: #294c71;
+    pointer-events: none;
+  }
+  .nav-scrollbar::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: var(--scroll-thumb-height);
+    transform: translateY(var(--scroll-thumb-offset));
+    border-radius: inherit;
+    background: #91bcff;
+  }
 }
 
 @media (max-width: 1080px) {
@@ -377,13 +436,9 @@ th, td { white-space: nowrap; }
 
 @media (max-width: 760px) {
   .cards.three { grid-template-columns: 1fr; }
-  .nav-links {
-    top: 68px;
-    height: calc(100vh - 68px);
-    height: calc(100dvh - 68px);
-    gap: 19px;
-    padding-bottom: max(26px, env(safe-area-inset-bottom));
-  }
+  :root { --header-height: 68px; }
+  .site-header { padding-inline: 16px; }
+  .nav-links { padding-inline-start: 12px; }
   .section { padding-block: 30px; }
   .link-section { padding-top: 32px; padding-bottom: 18px; }
   .section h2 { margin-bottom: 16px; }
@@ -391,9 +446,7 @@ th, td { white-space: nowrap; }
   .back-top svg { width: 20px; height: 20px; }
   .back-top.visible::after { display: none; }
 
-  /* keep the phone page inside the viewport; wide tables and code scroll
-     inside their own container instead of widening the whole document */
-  html, body { overflow-x: hidden; }
+  /* Clip wide content inside main so the sticky header follows the viewport. */
   main { overflow-x: clip; }
   h1, h2, h3, p, li, code { overflow-wrap: anywhere; }
   .section, .hero, .split, .split > *, .prose, .note, .section-intro,
