@@ -570,6 +570,8 @@ footer { font-size: 16px; }
   font: 700 14px/1 "Segoe UI", Arial, sans-serif;
 }
 .lightbox button:disabled { opacity: .4; cursor: not-allowed; }
+.lightbox-prev, .lightbox-next { z-index: 3; }
+.lightbox-close { z-index: 4; }
 .lightbox-prev:disabled, .lightbox-next:disabled { visibility: hidden; }
 @media (max-width: 760px) {
   .lightbox { padding: 64px 12px 20px; }
