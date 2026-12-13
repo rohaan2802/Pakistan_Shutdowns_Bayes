@@ -32,6 +32,7 @@ const dialog = document.querySelector('.lightbox');
 const dialogImage = dialog.querySelector('img');
 const dialogCaption = dialog.querySelector('figcaption');
 const viewport = dialog.querySelector('.lightbox-viewport');
+const loadingStatus = dialog.querySelector('.lightbox-loading');
 const previousButton = dialog.querySelector('.lightbox-prev');
 const nextButton = dialog.querySelector('.lightbox-next');
 const zoomOutButton = dialog.querySelector('.lightbox-zoom-out');
@@ -39,6 +40,7 @@ const zoomResetButton = dialog.querySelector('.lightbox-zoom-reset');
 const zoomInButton = dialog.querySelector('.lightbox-zoom-in');
 const categoryNames = ['all', ...new Set(figures.map(([, , category]) => category))];
 let activeCategory = 'all'; let visible = figures; let current = 0; let zoom = 1;
+let imageRequest = 0; let previousBodyOverflow = '';
 
 function renderFilters(){filters.innerHTML=categoryNames.map(category=>`<button class="${category===activeCategory?'active':''}" data-category="${category}">${category==='all'?'All figures':category}</button>`).join('');}
 function renderGallery(){const term=search.value.trim().toLowerCase(); visible=figures.filter((figure)=> (activeCategory==='all'||figure[2]===activeCategory) && figure.slice(1).join(' ').toLowerCase().includes(term)); gallery.innerHTML=visible.map((figure,index)=>`<article class="figure-card" tabindex="0" role="button" data-index="${index}" aria-label="Zoom ${figure[1]}"><span class="zoom-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5M11 8.5v5M8.5 11h5"/></svg></span><img src="assets/figures/cards/${figure[0]}" alt="${figure[1]}" decoding="async"><div><b>${figure[1]}</b><p>${figure[3]}</p></div></article>`).join(''); if(!visible.length)gallery.innerHTML='<p>No figures match this search.';
@@ -50,7 +52,7 @@ function syncZoomControls(){
   previousButton.disabled=nextButton.disabled=zoom>1.001;
 }
 function renderZoom(center=true){
-  if(!dialog.open||!dialogImage.naturalWidth||!viewport.clientWidth)return;
+  if(!dialog.open||!dialogImage.naturalWidth||!viewport.clientWidth||!viewport.clientHeight)return false;
   const fit=Math.min(viewport.clientWidth/dialogImage.naturalWidth,viewport.clientHeight/dialogImage.naturalHeight,1);
   viewport.classList.toggle('zoomed',zoom>1.001);
   dialogImage.style.width=`${Math.round(dialogImage.naturalWidth*fit*zoom)}px`;
@@ -59,19 +61,39 @@ function renderZoom(center=true){
     viewport.scrollLeft=(viewport.scrollWidth-viewport.clientWidth)/2;
     viewport.scrollTop=(viewport.scrollHeight-viewport.clientHeight)/2;
   });
+  return true;
 }
 function setZoom(value,center=true){zoom=Math.max(1,Math.min(3,value));syncZoomControls();renderZoom(center);}
+function revealFigure(request,attempt=0){
+  requestAnimationFrame(()=>{
+    if(request!==imageRequest||!dialog.open)return;
+    if(renderZoom())dialog.classList.remove('is-loading');
+    else if(attempt<8)revealFigure(request,attempt+1);
+    else loadingStatus.textContent='This figure could not be displayed.';
+  });
+}
 function openFigure(index){
   if(!visible.length)return;
   current=(index+visible.length)%visible.length;
   const item=visible[current];
-  if(!dialog.open)dialog.showModal();
+  if(!dialog.open){previousBodyOverflow=document.body.style.overflow;dialog.showModal();document.body.style.overflow='hidden'}
+  const request=++imageRequest;
+  dialog.classList.add('is-loading');
+  loadingStatus.textContent='Loading figure…';
   zoom=1;syncZoomControls();viewport.classList.remove('zoomed');viewport.scrollLeft=viewport.scrollTop=0;
   dialogImage.style.width=dialogImage.style.height='';
   dialogImage.src=`assets/figures/full/${item[0]}`;
   dialogImage.alt=item[1];
   dialogCaption.textContent=`${item[1]} — ${item[3]}`;
-  if(dialogImage.complete)renderZoom();
+  const ready=typeof dialogImage.decode==='function'
+    ? dialogImage.decode()
+    : new Promise((resolve,reject)=>{
+      if(dialogImage.complete&&dialogImage.naturalWidth)resolve();
+      else{dialogImage.addEventListener('load',resolve,{once:true});dialogImage.addEventListener('error',reject,{once:true})}
+    });
+  ready.then(()=>revealFigure(request)).catch(()=>{
+    if(request===imageRequest&&dialog.open)loadingStatus.textContent='This figure could not be loaded.';
+  });
 }
 function next(delta){if(visible.length&&zoom<=1.001)openFigure(current+delta)}
 renderFilters();renderGallery();
@@ -85,9 +107,12 @@ nextButton.addEventListener('click',()=>next(1));
 zoomOutButton.addEventListener('click',()=>setZoom(zoom-.5));
 zoomInButton.addEventListener('click',()=>setZoom(zoom+.5));
 zoomResetButton.addEventListener('click',()=>setZoom(1));
-dialogImage.addEventListener('load',()=>renderZoom());
-window.addEventListener('resize',()=>{if(dialog.open)renderZoom(false)});
+function resizeViewer(){if(dialog.open&&!dialog.classList.contains('is-loading'))renderZoom(false)}
+window.addEventListener('resize',resizeViewer);
+window.visualViewport?.addEventListener('resize',resizeViewer);
+if('ResizeObserver' in window)new ResizeObserver(resizeViewer).observe(viewport);
 syncZoomControls();
+dialog.addEventListener('close',()=>{imageRequest++;dialog.classList.remove('is-loading');document.body.style.overflow=previousBodyOverflow});
 dialog.addEventListener('click',(event)=>{if(event.target===dialog)dialog.close();});
 
 let startX=0,startY=0,swipeReady=false,hadMultiple=false,pinchDistance=0,pinchZoom=1,drag=null;

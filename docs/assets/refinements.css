@@ -493,9 +493,10 @@ footer { font-size: 16px; }
 }
 
 /* Figure viewer: fit by default, zoom into the saved full image on demand. */
-.lightbox { overflow: hidden; padding-top: 64px; padding-bottom: 32px; }
+.lightbox { height: 100dvh; max-height: 100dvh; overflow: hidden; padding-top: 64px; padding-bottom: 32px; }
 .lightbox figure { min-height: 0; }
 .lightbox-viewport {
+  position: relative;
   width: min(1400px, 100%);
   height: calc(100dvh - 160px);
   display: flex;
@@ -518,6 +519,34 @@ footer { font-size: 16px; }
   -webkit-user-select: none;
 }
 .lightbox-viewport.zoomed img { margin: 0; }
+.lightbox-loading { display: none; }
+.lightbox.is-loading .lightbox-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 12px;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+}
+.lightbox.is-loading .lightbox-loading::before {
+  content: '';
+  width: 28px;
+  height: 28px;
+  border: 3px solid #9bc7ef;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: figure-loading-spin .75s linear infinite;
+}
+.lightbox.is-loading .lightbox-viewport img { display: none; }
+.lightbox.is-loading figcaption { visibility: hidden; }
+@keyframes figure-loading-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .lightbox.is-loading .lightbox-loading::before { animation: none; }
+}
 .lightbox-zoom {
   position: fixed;
   top: 13px;
