@@ -327,7 +327,7 @@ Pakistan_Shutdowns_Bayes/
 
 ## Evidence figures
 
-The same 24 panels, captions, and order appear on the [project website](docs/index.html#figures). Each image below is the full 1440 × 900 panel rather than the small preview, so axis labels and posterior summaries stay readable inline; select one to open the original file.
+The same 24 panels, captions, and order appear on the [project website](docs/index.html#figures). Each image below is the full 1440 × 900 panel rather than the small preview, so axis labels and posterior summaries stay readable inline; select one to open the original file. On the website, open a figure and use +/− or pinch to zoom, drag to inspect details, and reset to 100% before moving to another figure.
 
 ### 01. Signal inventory
 <p align="left"><a href="docs/assets/figures/full/01_01_signals_overview.png"><img src="docs/assets/figures/full/01_01_signals_overview.png" alt="Signal inventory" width="90%"></a></p>

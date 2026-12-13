@@ -7,7 +7,7 @@
   <title>Pakistan Internet Shutdowns | Bayesian Analysis</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/styles.css">
-  <link rel="stylesheet" href="assets/refinements.css?v=8">
+  <link rel="stylesheet" href="assets/refinements.css?v=9">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -160,7 +160,7 @@
       <div class="note"><strong>Honest history:</strong> the first HMM run had a maximum R-hat of 2.07 with 6 non-converged series. The root cause was multimodality from level shifts and drops of different depth, so the final model adds ordering with a minimum separation (δ = 3 + Gamma) instead of seed tuning.</div>
     </section>
 
-    <section class="section figure-section" id="figures"><p class="section-kicker">09 · Evidence gallery</p><h2>Saved results, diagnostics, methods, and workflow.</h2><p class="section-intro">Search or filter the 24 evidence panels. Each card shows the full panel, and selecting one opens a readable full-size view.</p>
+    <section class="section figure-section" id="figures"><p class="section-kicker">09 · Evidence gallery</p><h2>Saved results, diagnostics, methods, and workflow.</h2><p class="section-intro">Search or filter the 24 evidence panels. Open a figure, then use the zoom controls or pinch to inspect details. Drag a zoomed figure to pan; reset to 100% before switching figures.</p>
       <div class="gallery-controls"><label><span class="sr-only">Search figures</span><input id="figure-search" type="search" placeholder="Search captions, models, or results"></label><div id="filters" class="filters" aria-label="Figure categories"></div></div>
       <div id="gallery" class="gallery" aria-live="polite"></div>
     </section>
@@ -229,8 +229,18 @@ run.bat 3                 # Jupyter safe working copy</code></pre></div>
   <button class="back-top" aria-label="Back to top" title="Back to top">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V6"/><path d="M6.5 11.5 12 6l5.5 5.5"/></svg>
   </button>
-  <dialog class="lightbox" aria-label="Figure viewer"><button class="lightbox-close" aria-label="Close viewer">×</button><button class="lightbox-prev" aria-label="Previous figure">‹</button><figure><img alt=""><figcaption></figcaption></figure><button class="lightbox-next" aria-label="Next figure">›</button></dialog>
+  <dialog class="lightbox" aria-label="Figure viewer">
+    <button class="lightbox-close" type="button" aria-label="Close viewer">×</button>
+    <div class="lightbox-zoom" role="group" aria-label="Figure zoom controls">
+      <button class="lightbox-zoom-out" type="button" aria-label="Zoom out">−</button>
+      <button class="lightbox-zoom-reset" type="button" aria-label="Reset zoom">100%</button>
+      <button class="lightbox-zoom-in" type="button" aria-label="Zoom in">+</button>
+    </div>
+    <button class="lightbox-prev" type="button" aria-label="Previous figure">‹</button>
+    <figure><div class="lightbox-viewport"><img alt="" draggable="false"></div><figcaption></figcaption></figure>
+    <button class="lightbox-next" type="button" aria-label="Next figure">›</button>
+  </dialog>
   <footer>Pakistan Internet Shutdowns · Bayesian Counterfactual Analysis</footer>
-  <script src="assets/main.js?v=11"></script>
+  <script src="assets/main.js?v=12"></script>
 </body>
 </html>

@@ -491,3 +491,60 @@ footer { font-size: 16px; }
   .back-top.visible:hover svg { animation: none; }
   .figure-card:hover { transform: none; }
 }
+
+/* Figure viewer: fit by default, zoom into the saved full image on demand. */
+.lightbox { overflow: hidden; padding-top: 64px; padding-bottom: 32px; }
+.lightbox figure { min-height: 0; }
+.lightbox-viewport {
+  width: min(1400px, 100%);
+  height: calc(100dvh - 160px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-x pan-y;
+  scrollbar-color: #a9bfd8 #142942;
+}
+.lightbox-viewport.zoomed { display: block; cursor: grab; }
+.lightbox-viewport.zoomed:active { cursor: grabbing; }
+.lightbox-viewport img {
+  display: block;
+  max-width: none;
+  max-height: none;
+  flex: none;
+  margin: auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.lightbox-viewport.zoomed img { margin: 0; }
+.lightbox-zoom {
+  position: fixed;
+  top: 13px;
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transform: translateX(-50%);
+}
+.lightbox .lightbox-zoom button {
+  position: static;
+  width: 44px;
+  height: 44px;
+  font-size: 25px;
+  line-height: 1;
+}
+.lightbox .lightbox-zoom .lightbox-zoom-reset {
+  width: 62px;
+  border-radius: 12px;
+  font: 700 14px/1 "Segoe UI", Arial, sans-serif;
+}
+.lightbox button:disabled { opacity: .4; cursor: not-allowed; }
+.lightbox-prev:disabled, .lightbox-next:disabled { visibility: hidden; }
+@media (max-width: 760px) {
+  .lightbox { padding: 64px 12px 20px; }
+  .lightbox-viewport { height: calc(100dvh - 202px); }
+  .lightbox-close { top: 10px; right: 10px; }
+  .lightbox-zoom { top: 11px; }
+}
