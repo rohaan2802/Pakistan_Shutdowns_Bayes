@@ -1,6 +1,6 @@
 <div align="center">
 
-# 📡 Pakistan Internet Shutdowns — Bayesian Analysis
+#   Pakistan Internet Shutdowns — Bayesian Analysis
 
 **A reproducible PyMC case study that estimates the scale, uncertainty, recovery, and detectability of reported internet shutdowns in Pakistan from public connectivity signals.**
 
